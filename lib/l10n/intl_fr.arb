@@ -1,0 +1,29 @@
+{
+  "@context": "https://www.apple.com/DTDs/Localizable.json",
+  "@id": "https://example.com/OpenNutriTracker/localizable.json",
+  "AppTitle": "OpenNutriTracker",
+  "appDescription": "OpenNutriTracker est un suivi calorique et nutritionnel gratuit et open-source qui respecte votre vie privée.",
+  "appLicenseLabel": "Licence GPL-3.0",
+  "appVersionName": "Version {versionNumber}",
+  "onboardingIntroDescription": "Pour commencer, l'application a besoin de quelques informations sur vous pour calculer votre objectif calorique quotidien.\nToutes les informations vous concernant sont stockées en toute sécurité sur votre appareil.",
+  "onboardingIntroSourcesLinkLabel": "Consulter nos sources de calcul médical",
+  "onboardingKcalPerDayLabel": "kcal par jour",
+  "onboardingKjPerDayLabel": "kJ par jour",
+  "onboardingBirthdayQuestionSubtitle": "Quelle est votre date de naissance ?",
+  "onboardingEnterBirthdayLabel": "Date de naissance",
+  "onboardingGenderQuestionSubtitle": "Quel est votre genre ?",
+  "onboardingGoalQuestionSubtitle": "Quel est votre objectif de poids actuel ?",
+  "bmiInfo": "L'indice de masse corporelle (IMC) est un indicateur pour classer le surpoids et l'obésité chez les adultes. Il est défini comme le poids en kilogrammes divisé par le carré de la taille en mètres (kg/m²).\n\nL'IMC ne fait pas de distinction entre la masse grasse et la masse musculaire et peut être trompeur pour certaines personnes.",
+  "bmiLabel": "IMC",
+  "additionalInfoLabelFDC": "Plus d\'informations sur FoodData Central",
+  "additionalInfoLabelOFF": "Plus d\'informations sur OpenFoodFacts",
+  "generalDisclaimerText": "OpenNutriTracker n'est pas une application médicale. Toutes les données fournies ne sont pas validées et doivent être utilisées avec prudence. Veuillez maintenir un mode de vie sain et consulter un professionnel si vous avez des problèmes. Son usage pendant la maladie, la grossesse ou l'allaitement n'est pas recommandé. Pour les sources examinées par les pairs derrière chaque calcul, appuyez sur l'icône d'info sur l\'écran Accueil ou Profil.",
+  "allTimeLabels": {
+    "@count": {
+      "type": "int"
+    },
+    "@size": {
+      "type": "String"
+    }
+  }
+}
