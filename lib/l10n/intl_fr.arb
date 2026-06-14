@@ -25,5 +25,135 @@
     "@size": {
       "type": "String"
     }
-  }
+  },
+  "@exportAction": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@exportImportAppDataLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@exportImportCsvRecipesNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "@importMealLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@importMealSuccessLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsDeleteAllDataConfirmTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsDeleteAllDataConfirmContent": {
+    "placeholders": {
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "@deleteAllLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsDeleteAllDataLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "cmLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "kgLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "lbsLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "flOzUnit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ftLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "energyUnitKcalLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "energyUnitKjLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@additionalInfoLabelCompendium2011": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@sourcesActivityDescription": {
+    "description": "Les calories brûlées lors d'une activité sont estimées comme MET × poids corporel (kg) × durée (heures), en utilisant les valeurs du Compendium des Activités Physiques pour adultes.",
+    "placeholders": {}
+  },
+  "@sourcesEnergyDescription": {
+    "description": "Les objectifs caloriques journaliers, le métabolisme basal et les coefficients d'activité physique utilisent les équations de l'Institute of Medicine. Source : Institute of Medicine (2005). Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids, Chapter 5 et Tableau 5-5.",
+    "placeholders": {}
+  },
+  "@sourcesNutrientReferenceDescription": {
+    "description": "Les apports de référence journaliers affichés sur le panneau nutritionnel du journal proviennent des données de référence alimentaire de l'Institute of Medicine pour adultes, couvrant les objectifs par nutriments.",
+    "placeholders": {}
 }
