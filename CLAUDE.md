@@ -72,13 +72,15 @@ dart run build_runner build
 | Any `@JsonSerializable` DTO        | `<dto_file>.g.dart` alongside the source                                                                  | `json_serializable` |
 | `.env` file edited                 | `lib/core/utils/env.g.dart` (**gitignored** — must regenerate after every clone)                          | `envied_generator`  |
 
-**DBO files** live in `lib/core/data/dbo/` and `lib/core/data/data_source/` (one `.g.dart` per file). Whenever you add a `@HiveField` or change a field's type, regenerate — otherwise the binary reader/writer will be out of sync.
 
-**`lib/hive_registrar.g.dart`** is checked in to version control (it has no machine-specific content). Regenerate it any time you add or remove a DBO type. The `HiveDBProvider` registers adapters by calling `Hive.registerAdapters()` which delegates to this file.
+DBO files live in `lib/core/data/dbo/` (one `.g.dart` per file). Whenever you add or change a field's type, regenerate — otherwise the binary reader/writer will be out of sync.
+
+**`lib/hive_registrar.g.dart`** is checked in to version control (it has no machine-specific content). Regenerate it any time you add or remove unmapped DBO types. The `HiveDBProvider` registers adapters by calling `Hive.registerAdapters()` which delegates to this file.
 
 **DTO files** live under `lib/features/add_meal/data/dto/` (OFF, FDC, and Supabase FDC subfolders). Regenerate when you add or change API response fields.
 
-**`lib/core/utils/env.g.dart`** is the only generated file that is gitignored. After a fresh clone, run `just build` with a valid `.env` file before the app will compile.
+**`lib/core/utils/env.g.dart`** est le seul fichier généré qui est ignoré par git. Après un clone frais, exécutez `just build` avec un fichier `.env` valide avant que l'application puisse compiler.
+
 
 ## Localization
 
