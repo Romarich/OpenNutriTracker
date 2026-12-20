@@ -37,7 +37,7 @@ void main() {
           loadRecipes: () => [
             recipe('Pâtes au beurre', {food('Pâtes'): 200, food('Beurre'): 20}),
           ],
-          logIntake: (_, _, _) async {},
+          logIntake: (_, _, _, _) async {},
         ),
       ),
     );

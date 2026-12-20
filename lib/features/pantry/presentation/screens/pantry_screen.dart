@@ -72,7 +72,8 @@ class _PantryScreenState extends State<PantryScreen> {
                 () => locator<GetAllRecipesUseCase>().getAll(),
             logIntake:
                 widget.logIntake ??
-                (meal, grams, type) => logPantryIntake(ctx, meal, grams, type),
+                (meal, grams, type, day) =>
+                    logPantryIntake(ctx, meal, grams, type, day),
           ),
           child: const _PantryView(),
         );

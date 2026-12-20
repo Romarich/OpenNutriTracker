@@ -107,7 +107,8 @@ void main() {
       cubit = PantryCubit(
         repository,
         loadRecipes: () => [],
-        logIntake: (meal, grams, type) async => logged.add((meal, grams, type)),
+        logIntake: (meal, grams, type, day) async =>
+            logged.add((meal, grams, type)),
       );
     });
 

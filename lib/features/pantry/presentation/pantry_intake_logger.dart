@@ -7,7 +7,7 @@ import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dar
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
 
-/// Logs a food to today's diary through the same path the meal-detail
+/// Logs a food to the diary on [day] through the same path the meal-detail
 /// screen uses (intake + tracked-day totals under the day lock), then
 /// refreshes Home and Diary.
 Future<void> logPantryIntake(
@@ -15,6 +15,7 @@ Future<void> logPantryIntake(
   MealEntity meal,
   double amountG,
   IntakeTypeEntity type,
+  DateTime day,
 ) async {
   final bloc = locator<MealDetailBloc>();
   try {
@@ -27,7 +28,7 @@ Future<void> logPantryIntake(
       amountG.toStringAsFixed(1),
       type,
       meal,
-      DateTime.now(),
+      day,
     );
   } finally {
     await bloc.close();

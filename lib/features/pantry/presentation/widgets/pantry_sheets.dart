@@ -24,16 +24,21 @@ class EatChoice {
 }
 
 /// Asks how much of [item] was eaten and for which meal.
-Future<EatChoice?> showEatDialog(BuildContext context, PantryItemEntity item) =>
-    showDialog<EatChoice>(
-      context: context,
-      builder: (_) => _EatDialog(item: item),
-    );
+Future<EatChoice?> showEatDialog(
+  BuildContext context,
+  PantryItemEntity item, {
+  IntakeTypeEntity? initialType,
+}) => showDialog<EatChoice>(
+  context: context,
+  builder: (_) => _EatDialog(item: item, initialType: initialType),
+);
 
 class _EatDialog extends StatefulWidget {
   final PantryItemEntity item;
 
-  const _EatDialog({required this.item});
+  final IntakeTypeEntity? initialType;
+
+  const _EatDialog({required this.item, this.initialType});
 
   @override
   State<_EatDialog> createState() => _EatDialogState();
@@ -41,7 +46,8 @@ class _EatDialog extends StatefulWidget {
 
 class _EatDialogState extends State<_EatDialog> {
   late final TextEditingController _amount;
-  IntakeTypeEntity _type = suggestedIntakeType(DateTime.now());
+  late IntakeTypeEntity _type =
+      widget.initialType ?? suggestedIntakeType(DateTime.now());
 
   @override
   void initState() {

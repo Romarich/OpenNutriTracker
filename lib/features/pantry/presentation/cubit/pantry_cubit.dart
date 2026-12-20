@@ -13,12 +13,13 @@ import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_ite
 import 'package:opennutritracker/features/pantry/domain/usecase/match_recipes_usecase.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_stock_consumption_usecase.dart';
 
-/// Writes one food to the user's diary. Grams (or ml) of [meal].
+/// Writes one food to the user's diary on [day]. Grams (or ml) of [meal].
 typedef PantryIntakeLogger =
     Future<void> Function(
       MealEntity meal,
       double amountG,
       IntakeTypeEntity type,
+      DateTime day,
     );
 
 class PantryState extends Equatable {
@@ -147,19 +148,22 @@ class PantryCubit extends Cubit<PantryState> {
 
   Future<void> deleteItem(String id) => _repository.deleteItem(id);
 
-  /// Logs [amount] of [item] (in the item's own unit) and takes it off the
-  /// stock.
+  /// Logs [amount] of [item] (in the item's own unit) on [day] (today by
+  /// default) and takes it off the stock.
   Future<void> eat(
     PantryItemEntity item,
     double amount,
-    IntakeTypeEntity type,
-  ) async {
-    final meal = item.snapshotMeal;
-    final grams = gramsFor(item, amount);
-    if (meal == null || grams == null || grams <= 0) return;
-    await _logIntake(meal, grams, type);
-    await _apply(_plan.take(item, amount));
-  }
+    IntakeTypeEntity type, {
+    DateTime? day,
+  }) => eatFromPantry(
+    _repository,
+    _logIntake,
+    item,
+    amount,
+    type,
+    day ?? _repository.now(),
+    plan: _plan,
+  );
 
   /// The grams [amount] of [item] weighs, or null when it can't be told.
   static double? gramsFor(PantryItemEntity item, double amount) {
@@ -196,14 +200,8 @@ class PantryCubit extends Cubit<PantryState> {
     }
   }
 
-  Future<void> _apply(StockChange change) async {
-    if (change.updated.isNotEmpty) {
-      await _repository.saveItems(change.updated);
-    }
-    for (final id in change.emptied) {
-      await _repository.deleteItem(id);
-    }
-  }
+  Future<void> _apply(StockChange change) =>
+      applyStockChange(_repository, change);
 
   // --- Shopping list -------------------------------------------------------
 
@@ -290,5 +288,35 @@ class PantryCubit extends Cubit<PantryState> {
   Future<void> close() async {
     await _sub?.cancel();
     return super.close();
+  }
+}
+
+/// Logs [amount] of [item] (in the item's own unit) on [day] and takes it
+/// off the stock. Does nothing for an item that can't be weighed.
+Future<void> eatFromPantry(
+  PantryRepository repository,
+  PantryIntakeLogger logIntake,
+  PantryItemEntity item,
+  double amount,
+  IntakeTypeEntity type,
+  DateTime day, {
+  PlanStockConsumptionUseCase plan = const PlanStockConsumptionUseCase(),
+}) async {
+  final meal = item.snapshotMeal;
+  final grams = PantryCubit.gramsFor(item, amount);
+  if (meal == null || grams == null || grams <= 0) return;
+  await logIntake(meal, grams, type, day);
+  await applyStockChange(repository, plan.take(item, amount));
+}
+
+Future<void> applyStockChange(
+  PantryRepository repository,
+  StockChange change,
+) async {
+  if (change.updated.isNotEmpty) {
+    await repository.saveItems(change.updated);
+  }
+  for (final id in change.emptied) {
+    await repository.deleteItem(id);
   }
 }
