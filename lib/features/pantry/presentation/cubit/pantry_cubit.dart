@@ -8,9 +8,12 @@ import 'package:opennutritracker/core/utils/id_generator.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/recipe_match.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_item_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/usecase/food_name_matcher.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/match_recipes_usecase.dart';
+import 'package:opennutritracker/features/pantry/domain/usecase/plan_shopping_usecase.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_stock_consumption_usecase.dart';
 
 /// Writes one food to the user's diary on [day]. Grams (or ml) of [meal].
@@ -29,16 +32,34 @@ class PantryState extends Equatable {
   final List<RecipeEntity> recipes;
   final List<RecipeMatch> matches;
 
+  /// Planned meals not cooked yet, earliest first (past days included, so a
+  /// meal that slipped is not lost).
+  final List<PlannedMealEntity> plan;
+
+  /// Each planned meal's recipe against today's stock, by planned-meal id.
+  /// Missing when the recipe was deleted.
+  final Map<String, RecipeMatch> planMatches;
+
   const PantryState({
     this.loading = true,
     this.items = const [],
     this.shopping = const [],
     this.recipes = const [],
     this.matches = const [],
+    this.plan = const [],
+    this.planMatches = const {},
   });
 
   @override
-  List<Object?> get props => [loading, items, shopping, recipes, matches];
+  List<Object?> get props => [
+    loading,
+    items,
+    shopping,
+    recipes,
+    matches,
+    plan,
+    planMatches,
+  ];
 }
 
 class PantryCubit extends Cubit<PantryState> {
@@ -81,13 +102,34 @@ class PantryCubit extends Cubit<PantryState> {
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       });
     final recipes = _loadRecipes();
+    final now = _repository.now();
+    final byId = {for (final r in recipes) r.id: r};
+    final stockForCooking = items.where((i) => !i.isPrepared && i.quantity > 0);
+    final plan = _repository.getPlan().where((m) => !m.isCooked).toList()
+      ..sort((a, b) {
+        final byDay = a.day.compareTo(b.day);
+        if (byDay != 0) return byDay;
+        return (a.mealType?.index ?? 99).compareTo(b.mealType?.index ?? 99);
+      });
     emit(
       PantryState(
         loading: false,
         items: items,
         shopping: shopping,
         recipes: recipes,
-        matches: _match(recipes, items, _repository.now()),
+        matches: _match(recipes, items, now),
+        plan: plan,
+        planMatches: {
+          for (final m in plan)
+            if (byId[m.recipeId] != null)
+              m.id: PlanShoppingUseCase.scaledMatch(
+                _match,
+                byId[m.recipeId]!,
+                m.batches,
+                stockForCooking,
+                now,
+              ),
+        },
       ),
     );
   }
@@ -204,6 +246,81 @@ class PantryCubit extends Cubit<PantryState> {
         ).copyWith(location: location),
       );
     }
+  }
+
+  // --- Meal plan -----------------------------------------------------------
+
+  Future<void> planRecipe(
+    RecipeEntity recipe,
+    DateTime day, {
+    IntakeTypeEntity? mealType,
+    double batches = 1,
+  }) {
+    final now = _repository.now();
+    return _repository.savePlanned(
+      PlannedMealEntity(
+        id: IdGenerator.getUniqueID(),
+        recipeId: recipe.id,
+        recipeName: recipe.name,
+        day: PlannedMealEntity.dateOnly(day),
+        mealType: mealType,
+        batches: batches,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
+  Future<void> movePlanned(PlannedMealEntity meal, DateTime day) => _repository
+      .savePlanned(meal.copyWith(day: PlannedMealEntity.dateOnly(day)));
+
+  Future<void> deletePlanned(String id) => _repository.deletePlanned(id);
+
+  /// Cooks a planned meal: draws the stock down like [cook] and marks the
+  /// meal done, which takes it off the plan.
+  Future<void> cookPlanned(PlannedMealEntity meal, {int? keepPortions}) async {
+    final match = state.planMatches[meal.id];
+    if (match != null) await cook(match, keepPortions: keepPortions);
+    await _repository.savePlanned(meal.copyWith(cookedAt: _repository.now()));
+  }
+
+  /// Adds to the shopping list what the planned meals need and the stock
+  /// lacks, skipping what the list already has unchecked. Returns how many
+  /// lines were added.
+  Future<int> shopForPlan() async {
+    const matcher = FoodNameMatcher();
+    final lines = const PlanShoppingUseCase()(
+      state.plan,
+      {for (final r in state.recipes) r.id: r},
+      state.items,
+      _repository.now(),
+    );
+    final onList = {
+      for (final s in state.shopping)
+        if (!s.checked) matcher.tokens(s.name).join(' '),
+    };
+    final now = _repository.now();
+    final toAdd = [
+      for (final line in lines)
+        if (!onList.contains(matcher.tokens(line.name).join(' ')))
+          ShoppingListItemEntity(
+            id: IdGenerator.getUniqueID(),
+            name: line.name,
+            snapshotMeal: line.meal,
+            quantity: line.grams?.ceilToDouble(),
+            unit:
+                MealEntity.liquidUnits.contains(
+                  line.meal.mealUnit?.toLowerCase(),
+                )
+                ? PantryUnit.ml
+                : PantryUnit.g,
+            checked: false,
+            createdAt: now,
+            updatedAt: now,
+          ),
+    ];
+    await _repository.saveShoppingItems(toAdd);
+    return toAdd.length;
   }
 
   Future<void> _apply(StockChange change) =>

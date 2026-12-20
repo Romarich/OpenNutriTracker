@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_item_entity.dart';
 
 /// Reads and writes the household stock and shopping list.
@@ -15,10 +17,15 @@ import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_ite
 class PantryRepository {
   final Box<PantryItemDBO> _itemBox;
   final Box<ShoppingListItemDBO> _shoppingBox;
+  final Box<PlannedMealDBO> _planBox;
   final DateTime Function() _now;
 
-  PantryRepository(this._itemBox, this._shoppingBox, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  PantryRepository(
+    this._itemBox,
+    this._shoppingBox,
+    this._planBox, {
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   DateTime now() => _now();
 
@@ -29,7 +36,8 @@ class PantryRepository {
     controller.onListen = () {
       subs
         ..add(_itemBox.watch().listen((_) => controller.add(null)))
-        ..add(_shoppingBox.watch().listen((_) => controller.add(null)));
+        ..add(_shoppingBox.watch().listen((_) => controller.add(null)))
+        ..add(_planBox.watch().listen((_) => controller.add(null)));
     };
     controller.onCancel = () async {
       for (final s in subs) {
@@ -117,5 +125,27 @@ class PantryRepository {
       ).copyWith(updatedAt: stamp, deletedAt: stamp).toDBO();
     }
     await _shoppingBox.putAll(updates);
+  }
+
+  // --- Meal plan -----------------------------------------------------------
+
+  List<PlannedMealEntity> getPlan() => _planBox.values
+      .where((dbo) => dbo.deletedAt == null)
+      .map(PlannedMealEntity.fromDBO)
+      .toList();
+
+  Future<void> savePlanned(PlannedMealEntity meal) =>
+      _planBox.put(meal.id, meal.copyWith(updatedAt: _now()).toDBO());
+
+  Future<void> deletePlanned(String id) async {
+    final dbo = _planBox.get(id);
+    if (dbo == null || dbo.deletedAt != null) return;
+    final stamp = _now();
+    await _planBox.put(
+      id,
+      PlannedMealEntity.fromDBO(
+        dbo,
+      ).copyWith(updatedAt: stamp, deletedAt: stamp).toDBO(),
+    );
   }
 }

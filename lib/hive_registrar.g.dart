@@ -26,6 +26,7 @@ import 'package:opennutritracker/core/data/dbo/user_weight_goal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/weight_log_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
 
 extension HiveRegistrar on HiveInterface {
@@ -44,6 +45,7 @@ extension HiveRegistrar on HiveInterface {
     registerAdapter(PantryItemDBOAdapter());
     registerAdapter(PhysicalActivityDBOAdapter());
     registerAdapter(PhysicalActivityTypeDBOAdapter());
+    registerAdapter(PlannedMealDBOAdapter());
     registerAdapter(ProfileDBOAdapter());
     registerAdapter(RecipeDBOAdapter());
     registerAdapter(RecipeIngredientDBOAdapter());
@@ -75,6 +77,7 @@ extension IsolatedHiveRegistrar on IsolatedHiveInterface {
     registerAdapter(PantryItemDBOAdapter());
     registerAdapter(PhysicalActivityDBOAdapter());
     registerAdapter(PhysicalActivityTypeDBOAdapter());
+    registerAdapter(PlannedMealDBOAdapter());
     registerAdapter(ProfileDBOAdapter());
     registerAdapter(RecipeDBOAdapter());
     registerAdapter(RecipeIngredientDBOAdapter());

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 
@@ -17,6 +18,7 @@ import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 class PantryModule {
   static const itemBoxName = 'PantryItemBox';
   static const shoppingBoxName = 'PantryShoppingListBox';
+  static const planBoxName = 'PantryMealPlanBox';
 
   static Future<PantryRepository>? _repository;
 
@@ -39,6 +41,7 @@ class PantryModule {
       shoppingBoxName,
       '',
     );
-    return PantryRepository(items, shopping);
+    final plan = await db.openScopedBox<PlannedMealDBO>(planBoxName, '');
+    return PantryRepository(items, shopping, plan);
   }
 }

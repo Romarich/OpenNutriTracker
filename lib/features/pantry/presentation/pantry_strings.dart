@@ -112,6 +112,33 @@ class PantryStrings {
   String get inStock => _t('En stock', 'In stock');
   String get missing => _t('Manquant', 'Missing');
 
+  String get plan => _t('Planifier', 'Plan');
+  String get planTitle => _t('Planifier la recette', 'Plan the recipe');
+  String get planHeader => _t('Au programme', 'Planned');
+  String get planEmpty => _t(
+    'Rien de prévu. Planifie une recette avec le bouton Planifier, ici ou depuis la fiche d’une recette.',
+    'Nothing planned. Plan a recipe with the Plan button, here or from a recipe page.',
+  );
+  String get suggestionsHeader => _t('Selon ton stock', 'Based on your stock');
+  String get day => _t('Jour', 'Day');
+  String get anyMeal => _t('N’importe quand', 'Any time');
+  String get batches => _t('Quantité de recette', 'Recipe batches');
+  String batchesLabel(double n) => n == 1
+      ? _t('1 fois la recette', 'Recipe once')
+      : _t('${_n(n)} fois la recette', 'Recipe x${_n(n)}');
+  String get shopForPlan =>
+      _t('Préparer les courses du programme', 'Shop for the plan');
+  String get move => _t('Changer de jour', 'Move to another day');
+  String get unplan => _t('Retirer du programme', 'Remove from plan');
+  String get recipeDeleted => _t('Recette supprimée', 'Recipe deleted');
+  String planned(String day) => _t('Prévu le $day', 'Planned for $day');
+  String get today => _t('Aujourd’hui', 'Today');
+  String get tomorrow => _t('Demain', 'Tomorrow');
+  String get late => _t('En retard', 'Overdue');
+
+  static String _n(double n) =>
+      n == n.roundToDouble() ? n.toStringAsFixed(0) : n.toStringAsFixed(1);
+
   String get fridgeTab => _t('Frigo', 'Fridge');
   String get fromFridge => _t('Depuis le frigo', 'From the fridge');
   String get nothingToEat => _t(

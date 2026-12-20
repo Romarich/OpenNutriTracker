@@ -1,11 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
-import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/match_recipes_usecase.dart';
@@ -15,8 +13,7 @@ import '../../helpers/hive_test_setup.dart';
 import 'pantry_fixtures.dart';
 
 void main() {
-  late Box<PantryItemDBO> items;
-  late Box<ShoppingListItemDBO> shopping;
+  late TestPantryBoxes boxes;
   late PantryRepository repository;
   var clock = DateTime(2026, 12, 20, 12);
 
@@ -26,20 +23,12 @@ void main() {
   });
 
   setUp(() async {
-    Hive.init('.');
-    final suffix = DateTime.now().microsecondsSinceEpoch;
-    items = await Hive.openBox<PantryItemDBO>('pantry_items_test_$suffix');
-    shopping = await Hive.openBox<ShoppingListItemDBO>(
-      'pantry_shopping_test_$suffix',
-    );
+    boxes = await TestPantryBoxes.open();
     clock = DateTime(2026, 12, 20, 12);
-    repository = PantryRepository(items, shopping, now: () => clock);
+    repository = boxes.repository(now: () => clock);
   });
 
-  tearDown(() async {
-    await items.deleteFromDisk();
-    await shopping.deleteFromDisk();
-  });
+  tearDown(() => boxes.dispose());
 
   group('PantryRepository', () {
     test('saves, reads back and stamps updatedAt', () async {
@@ -58,7 +47,7 @@ void main() {
       await repository.deleteItem('a');
 
       expect(repository.getItems(), isEmpty);
-      expect(items.get('a')!.deletedAt, clock);
+      expect(boxes.items.get('a')!.deletedAt, clock);
     });
 
     test('remote rows merge last-write-wins, tombstones included', () async {

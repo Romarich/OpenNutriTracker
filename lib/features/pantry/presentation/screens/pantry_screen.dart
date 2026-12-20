@@ -9,12 +9,12 @@ import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
-import 'package:opennutritracker/features/pantry/domain/entity/recipe_match.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_item_entity.dart';
 import 'package:opennutritracker/features/pantry/pantry_module.dart';
 import 'package:opennutritracker/features/pantry/presentation/cubit/pantry_cubit.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_intake_logger.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
+import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_cook_tab.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_item_dialog.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_labels.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_sheets.dart';
@@ -131,7 +131,7 @@ class _PantryView extends StatelessWidget {
               return TabBarView(
                 children: [
                   _StockTab(state: state),
-                  _CookTab(state: state),
+                  PantryCookTab(state: state),
                   _ShoppingTab(state: state),
                 ],
               );
@@ -374,147 +374,6 @@ class _StockTile extends StatelessWidget {
       case 'delete':
         await cubit.deleteItem(item.id);
     }
-  }
-}
-
-// --- Cook ------------------------------------------------------------------
-
-class _CookTab extends StatelessWidget {
-  final PantryState state;
-
-  const _CookTab({required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = PantryStrings.of(context);
-    if (state.matches.isEmpty) return _Empty(text: s.emptyCook);
-    return Semantics(
-      identifier: 'pantry-cook-list',
-      child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(
-          Dimens.spacing8,
-          Dimens.spacing8,
-          Dimens.spacing8,
-          96,
-        ),
-        itemCount: state.matches.length,
-        itemBuilder: (context, i) => _MatchCard(match: state.matches[i]),
-      ),
-    );
-  }
-}
-
-class _MatchCard extends StatelessWidget {
-  final RecipeMatch match;
-
-  const _MatchCard({required this.match});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = PantryStrings.of(context);
-    final soon =
-        match.soonestExpiryDays != null && match.soonestExpiryDays! <= 2;
-    return Card(
-      child: ExpansionTile(
-        leading: Icon(
-          match.canCook ? Icons.check_circle : Icons.menu_book_outlined,
-          color: match.canCook ? Theme.of(context).colorScheme.primary : null,
-        ),
-        title: Text(
-          match.recipe.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              s.ingredientsInStock(match.availableCount, match.total),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (soon)
-              Text(
-                s.useSoon,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.orange.shade700),
-              ),
-            const SizedBox(height: Dimens.spacing4),
-            LinearProgressIndicator(value: match.coverage),
-          ],
-        ),
-        children: [
-          for (final ingredient in match.ingredients)
-            ListTile(
-              dense: true,
-              leading: Icon(switch (ingredient.availability) {
-                IngredientAvailability.available => Icons.check,
-                IngredientAvailability.partial => Icons.timelapse,
-                IngredientAvailability.missing => Icons.close,
-              }, size: 18),
-              title: Text(
-                ingredient.ingredient.snapshotMeal.name ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(switch (ingredient.availability) {
-                IngredientAvailability.available => s.inStock,
-                IngredientAvailability.partial => s.missingAmount(
-                  s.amount(ingredient.missingG.ceilToDouble(), PantryUnit.g),
-                ),
-                IngredientAvailability.missing => s.missing,
-              }),
-              trailing: Text(
-                s.amount(ingredient.ingredient.convertedAmountG, PantryUnit.g),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(Dimens.spacing8),
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: Dimens.spacing8,
-              children: [
-                if (match.missing.isNotEmpty)
-                  Semantics(
-                    identifier: 'pantry-cook-add-missing',
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.add_shopping_cart),
-                      label: Text(s.addMissingToList),
-                      onPressed: () => _addMissing(context),
-                    ),
-                  ),
-                Semantics(
-                  identifier: 'pantry-cook-start',
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.soup_kitchen_outlined),
-                    label: Text(s.cook),
-                    onPressed: () => _cook(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _addMissing(BuildContext context) async {
-    final s = PantryStrings.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final n = await context.read<PantryCubit>().addMissingToShopping(match);
-    messenger.showSnackBar(SnackBar(content: Text(s.addedToList(n))));
-  }
-
-  Future<void> _cook(BuildContext context) async {
-    final s = PantryStrings.of(context);
-    final cubit = context.read<PantryCubit>();
-    final messenger = ScaffoldMessenger.of(context);
-    final choice = await showCookDialog(context, match);
-    if (choice == null) return;
-    await cubit.cook(match, keepPortions: choice.keepPortions);
-    messenger.showSnackBar(SnackBar(content: Text(s.cooked)));
   }
 }
 

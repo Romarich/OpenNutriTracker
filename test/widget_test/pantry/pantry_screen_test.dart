@@ -1,33 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce/hive.dart';
-import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
-import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_entity.dart';
 import 'package:opennutritracker/features/pantry/presentation/screens/pantry_screen.dart';
 
 import '../../helpers/hive_test_setup.dart';
 import '../../unit_test/pantry/pantry_fixtures.dart';
 
 void main() {
-  late Box<PantryItemDBO> items;
-  late Box<ShoppingListItemDBO> shopping;
+  late TestPantryBoxes boxes;
   late PantryRepository repository;
 
   setUpAll(registerHiveAdaptersOnce);
 
   setUp(() async {
-    Hive.init('.');
-    final suffix = DateTime.now().microsecondsSinceEpoch;
-    items = await Hive.openBox<PantryItemDBO>('pantry_w_items_$suffix');
-    shopping = await Hive.openBox<ShoppingListItemDBO>('pantry_w_shop_$suffix');
-    repository = PantryRepository(items, shopping);
+    boxes = await TestPantryBoxes.open(inMemory: true);
+    repository = boxes.repository();
   });
 
-  tearDown(() async {
-    await items.deleteFromDisk();
-    await shopping.deleteFromDisk();
-  });
+  tearDown(() => boxes.dispose());
 
   Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(
@@ -78,6 +69,32 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(repository.getShoppingList().single.name, 'Beurre');
+  });
+
+  testWidgets('shows the plan by day above the suggestions', (tester) async {
+    final now = DateTime.now();
+    await tester.runAsync(
+      () => repository.savePlanned(
+        PlannedMealEntity(
+          id: 'p1',
+          recipeId: 'r-Pâtes au beurre',
+          recipeName: 'Pâtes au beurre',
+          day: PlannedMealEntity.dateOnly(now),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ),
+    );
+    await pump(tester);
+    await tester.tap(find.text('Cook'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Planned'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Shop for the plan'), findsOneWidget);
+    expect(find.text('Based on your stock'), findsOneWidget);
+    // Once in the plan, once in the suggestions.
+    expect(find.text('Pâtes au beurre'), findsNWidgets(2));
   });
 
   testWidgets('shows an empty state with no stock', (tester) async {

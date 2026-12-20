@@ -1,11 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce/hive.dart';
-import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
-import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
-import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 import 'package:opennutritracker/features/pantry/pantry_module.dart';
 import 'package:get_it/get_it.dart';
@@ -84,8 +79,7 @@ Widget _app() => ChangeNotifierProvider<EnergyUnitProvider>(
 void main() {
   final getIt = GetIt.instance;
   late FakeFavourites favourites;
-  late Box<PantryItemDBO> items;
-  late Box<ShoppingListItemDBO> shopping;
+  late TestPantryBoxes boxes;
 
   setUpAll(registerHiveAdaptersOnce);
 
@@ -107,22 +101,12 @@ void main() {
       ..registerFactory<FavouriteToggleBloc>(
         () => FavouriteToggleBloc(favourites.get, favourites.toggle),
       );
-    Hive.init('.');
-    final suffix = DateTime.now().microsecondsSinceEpoch;
-    items = await Hive.openBox<PantryItemDBO>(
-      'add_meal_pantry_items_$suffix',
-      bytes: Uint8List(0),
-    );
-    shopping = await Hive.openBox<ShoppingListItemDBO>(
-      'add_meal_pantry_shop_$suffix',
-      bytes: Uint8List(0),
-    );
+    boxes = await TestPantryBoxes.open(inMemory: true);
   });
 
   tearDown(() async {
     PantryModule.overrideForTest(null);
-    await items.close();
-    await shopping.close();
+    await boxes.dispose();
     await getIt.reset();
     await favourites.dispose();
   });
@@ -131,7 +115,7 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(
-      () => PantryRepository(items, shopping).saveItems([
+      () => boxes.repository().saveItems([
         stock(
           'dish',
           'Lasagnes',
@@ -147,7 +131,7 @@ void main() {
     );
     // Set inside the test body so the future completes in the test's
     // fake-async zone.
-    PantryModule.overrideForTest(PantryRepository(items, shopping));
+    PantryModule.overrideForTest(boxes.repository());
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 

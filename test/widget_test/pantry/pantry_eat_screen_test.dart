@@ -1,10 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
-import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
-import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 import 'package:opennutritracker/features/pantry/presentation/screens/pantry_eat_screen.dart';
@@ -13,32 +9,17 @@ import '../../helpers/hive_test_setup.dart';
 import '../../unit_test/pantry/pantry_fixtures.dart';
 
 void main() {
-  late Box<PantryItemDBO> items;
-  late Box<ShoppingListItemDBO> shopping;
+  late TestPantryBoxes boxes;
   late PantryRepository repository;
 
   setUpAll(registerHiveAdaptersOnce);
 
   setUp(() async {
-    Hive.init('.');
-    final suffix = DateTime.now().microsecondsSinceEpoch;
-    // In memory: the eat flow writes from the widget test's fake-async
-    // zone, where a disk flush would never complete.
-    items = await Hive.openBox<PantryItemDBO>(
-      'pantry_eat_items_$suffix',
-      bytes: Uint8List(0),
-    );
-    shopping = await Hive.openBox<ShoppingListItemDBO>(
-      'pantry_eat_shop_$suffix',
-      bytes: Uint8List(0),
-    );
-    repository = PantryRepository(items, shopping);
+    boxes = await TestPantryBoxes.open(inMemory: true);
+    repository = boxes.repository();
   });
 
-  tearDown(() async {
-    await items.close();
-    await shopping.close();
-  });
+  tearDown(() => boxes.dispose());
 
   testWidgets('logs a portion on the sheet\'s day and takes it off stock', (
     tester,
