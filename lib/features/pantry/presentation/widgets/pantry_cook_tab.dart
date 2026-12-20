@@ -96,7 +96,11 @@ class PantryCookTab extends StatelessWidget {
           );
         }
         children.add(
-          _PlannedCard(meal: meal, match: state.planMatches[meal.id]),
+          _PlannedCard(
+            meal: meal,
+            match: state.planMatches[meal.id],
+            stale: state.planWarnings[meal.id] ?? const [],
+          ),
         );
       }
       children.add(
@@ -162,7 +166,11 @@ class PantryCookTab extends StatelessWidget {
     final cubit = context.read<PantryCubit>();
     final recipe = await showRecipePicker(context, cubit.state.recipes);
     if (recipe == null || !context.mounted) return;
-    final choice = await showPlanDialog(context, recipe.name);
+    final choice = await showPlanDialog(
+      context,
+      recipe.name,
+      staleOn: staleStockFor(recipe, cubit.state.items),
+    );
     if (choice == null) return;
     await cubit.planRecipe(
       recipe,
@@ -233,8 +241,13 @@ Widget _coverage(BuildContext context, RecipeMatch match, {String? prefix}) {
 class _PlannedCard extends StatelessWidget {
   final PlannedMealEntity meal;
   final RecipeMatch? match;
+  final List<PantryItemEntity> stale;
 
-  const _PlannedCard({required this.meal, required this.match});
+  const _PlannedCard({
+    required this.meal,
+    required this.match,
+    this.stale = const [],
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -246,14 +259,19 @@ class _PlannedCard extends StatelessWidget {
     ].join(' · ');
     return Card(
       child: ExpansionTile(
-        leading: Icon(
-          match?.canCook == true
-              ? Icons.check_circle
-              : Icons.event_note_outlined,
-          color: match?.canCook == true
-              ? Theme.of(context).colorScheme.primary
-              : null,
-        ),
+        leading: stale.isNotEmpty
+            ? Icon(
+                Icons.warning_amber_rounded,
+                color: Theme.of(context).colorScheme.error,
+              )
+            : Icon(
+                match?.canCook == true
+                    ? Icons.check_circle
+                    : Icons.event_note_outlined,
+                color: match?.canCook == true
+                    ? Theme.of(context).colorScheme.primary
+                    : null,
+              ),
         title: Text(
           meal.recipeName,
           maxLines: 1,
@@ -261,7 +279,28 @@ class _PlannedCard extends StatelessWidget {
         ),
         subtitle: match == null
             ? Text(s.recipeDeleted)
-            : _coverage(context, match, prefix: prefix.isEmpty ? null : prefix),
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _coverage(
+                    context,
+                    match,
+                    prefix: prefix.isEmpty ? null : prefix,
+                  ),
+                  if (stale.isNotEmpty)
+                    Semantics(
+                      identifier: 'pantry-plan-card-stale',
+                      child: Text(
+                        s.staleSnack(staleNames(stale)),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
         children: [
           if (match != null) ..._ingredientTiles(context, match),
           Padding(
@@ -304,7 +343,9 @@ class _PlannedCard extends StatelessWidget {
   }
 
   Future<void> _move(BuildContext context) async {
+    final s = PantryStrings.of(context);
     final cubit = context.read<PantryCubit>();
+    final messenger = ScaffoldMessenger.of(context);
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
@@ -312,7 +353,13 @@ class _PlannedCard extends StatelessWidget {
       firstDate: now.subtract(const Duration(days: 30)),
       lastDate: now.add(const Duration(days: 365)),
     );
-    if (picked != null) await cubit.movePlanned(meal, picked);
+    if (picked == null) return;
+    await cubit.movePlanned(meal, picked);
+    final stale = cubit.state.recipes
+        .where((r) => r.id == meal.recipeId)
+        .map((r) => staleStockFor(r, cubit.state.items)(picked))
+        .firstOrNull;
+    showStaleSnack(messenger, s, stale ?? const []);
   }
 
   Future<void> _cook(BuildContext context, RecipeMatch match) async {
@@ -390,7 +437,11 @@ class _MatchCard extends StatelessWidget {
 
   Future<void> _plan(BuildContext context) async {
     final cubit = context.read<PantryCubit>();
-    final choice = await showPlanDialog(context, match.recipe.name);
+    final choice = await showPlanDialog(
+      context,
+      match.recipe.name,
+      staleOn: staleStockFor(match.recipe, cubit.state.items),
+    );
     if (choice == null) return;
     await cubit.planRecipe(
       match.recipe,

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/adapters.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
 
 void main() {
@@ -10,5 +11,6 @@ void main() {
     final reserved = {ColorAdapter().typeId, const TimeOfDayAdapter().typeId};
     expect(reserved, isNot(contains(PantryItemDBOAdapter().typeId)));
     expect(reserved, isNot(contains(ShoppingListItemDBOAdapter().typeId)));
+    expect(reserved, isNot(contains(PlannedMealDBOAdapter().typeId)));
   });
 }

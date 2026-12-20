@@ -3,7 +3,9 @@ import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/id_generator.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/usecase/plan_freshness.dart';
 import 'package:opennutritracker/features/pantry/pantry_module.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_labels.dart';
@@ -17,15 +19,44 @@ class PlanChoice {
 }
 
 /// Asks which day (and optionally which meal) to cook [recipeName], and how
-/// many batches.
+/// many batches. With [staleOn], the dialog warns, as the day changes,
+/// about stock the recipe needs that will be past its date by then.
 Future<PlanChoice?> showPlanDialog(
   BuildContext context,
   String recipeName, {
   DateTime? initialDay,
+  List<PantryItemEntity> Function(DateTime day)? staleOn,
 }) => showDialog<PlanChoice>(
   context: context,
-  builder: (_) => _PlanDialog(recipeName: recipeName, initialDay: initialDay),
+  builder: (_) => _PlanDialog(
+    recipeName: recipeName,
+    initialDay: initialDay,
+    staleOn: staleOn,
+  ),
 );
+
+/// The stock [recipe] would use that will be past its date by a day.
+List<PantryItemEntity> Function(DateTime day) staleStockFor(
+  RecipeEntity recipe,
+  Iterable<PantryItemEntity> stock,
+) =>
+    (day) => const PlanFreshness().expiringFor(recipe, stock, day);
+
+/// Names of [stale] rows, for a warning line.
+String staleNames(List<PantryItemEntity> stale) =>
+    stale.map((r) => r.name).toSet().join(', ');
+
+/// Warns in a snackbar about [stale] stock, if any.
+void showStaleSnack(
+  ScaffoldMessengerState messenger,
+  PantryStrings s,
+  List<PantryItemEntity> stale,
+) {
+  if (stale.isEmpty) return;
+  messenger.showSnackBar(
+    SnackBar(content: Text(s.staleSnack(staleNames(stale)))),
+  );
+}
 
 /// Plans [recipe] from outside the pantry screens (the recipe page): asks
 /// for the day, saves it, and confirms with a snackbar.
@@ -33,9 +64,14 @@ Future<void> planRecipeFlow(BuildContext context, RecipeEntity recipe) async {
   final s = PantryStrings.of(context);
   final localizations = MaterialLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final choice = await showPlanDialog(context, recipe.name);
-  if (choice == null) return;
   final repository = await PantryModule.repository();
+  if (!context.mounted) return;
+  final choice = await showPlanDialog(
+    context,
+    recipe.name,
+    staleOn: staleStockFor(recipe, repository.getItems()),
+  );
+  if (choice == null) return;
   final now = repository.now();
   await repository.savePlanned(
     PlannedMealEntity(
@@ -59,8 +95,9 @@ Future<void> planRecipeFlow(BuildContext context, RecipeEntity recipe) async {
 class _PlanDialog extends StatefulWidget {
   final String recipeName;
   final DateTime? initialDay;
+  final List<PantryItemEntity> Function(DateTime day)? staleOn;
 
-  const _PlanDialog({required this.recipeName, this.initialDay});
+  const _PlanDialog({required this.recipeName, this.initialDay, this.staleOn});
 
   @override
   State<_PlanDialog> createState() => _PlanDialogState();
@@ -77,6 +114,7 @@ class _PlanDialogState extends State<_PlanDialog> {
   Widget build(BuildContext context) {
     final s = PantryStrings.of(context);
     final localizations = MaterialLocalizations.of(context);
+    final stale = widget.staleOn?.call(_day) ?? const <PantryItemEntity>[];
     return AlertDialog(
       title: Text(s.planTitle),
       content: SingleChildScrollView(
@@ -105,6 +143,7 @@ class _PlanDialogState extends State<_PlanDialog> {
                 onPressed: _pickDay,
               ),
             ),
+            if (stale.isNotEmpty) _StaleWarning(stale),
             const SizedBox(height: Dimens.spacing8),
             Text(s.mealType, style: Theme.of(context).textTheme.labelLarge),
             const SizedBox(height: Dimens.spacing8),
@@ -189,5 +228,57 @@ class _PlanDialogState extends State<_PlanDialog> {
       lastDate: now.add(const Duration(days: 365)),
     );
     if (picked != null) setState(() => _day = picked);
+  }
+}
+
+/// Lists stock that will be past its date on the chosen day.
+class _StaleWarning extends StatelessWidget {
+  final List<PantryItemEntity> stale;
+
+  const _StaleWarning(this.stale);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PantryStrings.of(context);
+    final localizations = MaterialLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final style = TextStyle(color: scheme.onErrorContainer);
+    return Semantics(
+      identifier: 'pantry-plan-stale',
+      child: Container(
+        margin: const EdgeInsets.only(bottom: Dimens.spacing8),
+        padding: const EdgeInsets.all(Dimens.spacing8),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(Dimens.spacing8),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.warning_amber_rounded, color: scheme.onErrorContainer),
+            const SizedBox(width: Dimens.spacing8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.staleHeader,
+                    style: style.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  for (final row in stale)
+                    Text(
+                      s.staleRow(
+                        row.name,
+                        localizations.formatShortDate(row.expiresOn!),
+                      ),
+                      style: style,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

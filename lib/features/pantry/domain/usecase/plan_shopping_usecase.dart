@@ -5,6 +5,7 @@ import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_enti
 import 'package:opennutritracker/features/pantry/domain/entity/recipe_match.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/food_name_matcher.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/match_recipes_usecase.dart';
+import 'package:opennutritracker/features/pantry/domain/usecase/plan_freshness.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_stock_consumption_usecase.dart';
 
 /// One thing to buy for the plan.
@@ -53,7 +54,9 @@ class PlanShoppingUseCase {
       final recipe = recipesById[meal.recipeId];
       if (recipe == null) continue;
       final scaled = _scaled(recipe, meal.batches);
-      final match = _match.matchRecipe(scaled, virtual.values, today);
+      // Food past its date by the meal's day can't be counted on.
+      final usable = const PlanFreshness().usableOn(virtual.values, meal.day);
+      final match = _match.matchRecipe(scaled, usable, today);
       for (final missing in match.missing) {
         final food = missing.ingredient.snapshotMeal;
         final name = (food.name ?? '').trim();

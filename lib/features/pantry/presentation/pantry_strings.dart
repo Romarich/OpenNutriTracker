@@ -135,6 +135,16 @@ class PantryStrings {
   String get today => _t('Aujourd’hui', 'Today');
   String get tomorrow => _t('Demain', 'Tomorrow');
   String get late => _t('En retard', 'Overdue');
+  String get staleHeader => _t(
+    'Attention, sera périmé ce jour-là :',
+    'Careful, past its date by that day:',
+  );
+  String staleRow(String name, String date) =>
+      _t('$name (à consommer avant le $date)', '$name (use by $date)');
+  String staleSnack(String names) => _t(
+    'Attention : $names sera périmé ce jour-là, à racheter',
+    'Careful: $names will be past its date by then, buy it again',
+  );
 
   static String _n(double n) =>
       n == n.roundToDouble() ? n.toStringAsFixed(0) : n.toStringAsFixed(1);

@@ -13,6 +13,7 @@ import 'package:opennutritracker/features/pantry/domain/entity/recipe_match.dart
 import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_item_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/food_name_matcher.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/match_recipes_usecase.dart';
+import 'package:opennutritracker/features/pantry/domain/usecase/plan_freshness.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_shopping_usecase.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_stock_consumption_usecase.dart';
 
@@ -40,6 +41,10 @@ class PantryState extends Equatable {
   /// Missing when the recipe was deleted.
   final Map<String, RecipeMatch> planMatches;
 
+  /// Stock each planned meal would use that will be past its date by then,
+  /// by planned-meal id. Absent when there is none.
+  final Map<String, List<PantryItemEntity>> planWarnings;
+
   const PantryState({
     this.loading = true,
     this.items = const [],
@@ -48,6 +53,7 @@ class PantryState extends Equatable {
     this.matches = const [],
     this.plan = const [],
     this.planMatches = const {},
+    this.planWarnings = const {},
   });
 
   @override
@@ -59,6 +65,7 @@ class PantryState extends Equatable {
     matches,
     plan,
     planMatches,
+    planWarnings,
   ];
 }
 
@@ -126,9 +133,20 @@ class PantryCubit extends Cubit<PantryState> {
                 _match,
                 byId[m.recipeId]!,
                 m.batches,
-                stockForCooking,
+                const PlanFreshness().usableOn(stockForCooking, m.day),
                 now,
               ),
+        },
+        planWarnings: {
+          for (final m in plan)
+            if (byId[m.recipeId] != null)
+              if (const PlanFreshness().expiringFor(
+                    byId[m.recipeId]!,
+                    stockForCooking,
+                    m.day,
+                  )
+                  case final rows when rows.isNotEmpty)
+                m.id: rows,
         },
       ),
     );
@@ -250,14 +268,16 @@ class PantryCubit extends Cubit<PantryState> {
 
   // --- Meal plan -----------------------------------------------------------
 
-  Future<void> planRecipe(
+  /// Returns the stock the meal would use that will be past its date by
+  /// [day], so the caller can warn.
+  Future<List<PantryItemEntity>> planRecipe(
     RecipeEntity recipe,
     DateTime day, {
     IntakeTypeEntity? mealType,
     double batches = 1,
-  }) {
+  }) async {
     final now = _repository.now();
-    return _repository.savePlanned(
+    await _repository.savePlanned(
       PlannedMealEntity(
         id: IdGenerator.getUniqueID(),
         recipeId: recipe.id,
@@ -268,6 +288,11 @@ class PantryCubit extends Cubit<PantryState> {
         createdAt: now,
         updatedAt: now,
       ),
+    );
+    return const PlanFreshness().expiringFor(
+      recipe,
+      _repository.getItems(),
+      day,
     );
   }
 

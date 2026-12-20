@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/usecase/plan_freshness.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_shopping_usecase.dart';
 import 'package:opennutritracker/features/pantry/presentation/cubit/pantry_cubit.dart';
 
@@ -31,11 +32,10 @@ void main() {
   group('PlanShoppingUseCase', () {
     const useCase = PlanShoppingUseCase();
     final rice = recipe('Riz', {food('Riz'): 200}, id: 'rice');
-    final curry = recipe(
-      'Curry',
-      {food('Riz basmati'): 200, food('Lait de coco'): 400},
-      id: 'curry',
-    );
+    final curry = recipe('Curry', {
+      food('Riz basmati'): 200,
+      food('Lait de coco'): 400,
+    }, id: 'curry');
 
     test('two meals share the stock instead of both counting it', () {
       final lines = useCase(
@@ -67,6 +67,50 @@ void main() {
       );
       expect(lines.single.name, 'Riz');
       expect(lines.single.grams, 600);
+    });
+  });
+
+  group('PlanFreshness', () {
+    const freshness = PlanFreshness();
+    final curry = recipe('Curry', {
+      food('Riz basmati'): 200,
+      food('Lait de coco'): 400,
+    }, id: 'curry');
+
+    test('warns about rows past their date by the day, not on the day', () {
+      final stockRows = [
+        stock('coco', 'Lait de coco', 400, expiresOn: DateTime(2026, 12, 21)),
+        stock('riz', 'Riz', 500, expiresOn: DateTime(2026, 12, 22)),
+        stock('beurre', 'Beurre', 100, expiresOn: DateTime(2026, 12, 19)),
+      ];
+      expect(
+        freshness.expiringFor(curry, stockRows, DateTime(2026, 12, 21)),
+        isEmpty,
+      );
+      final late = freshness.expiringFor(
+        curry,
+        stockRows,
+        DateTime(2026, 12, 23, 19),
+      );
+      expect(late.map((r) => r.id), ['coco', 'riz']);
+      expect(
+        freshness.usableOn(stockRows, DateTime(2026, 12, 22)).map((r) => r.id),
+        ['riz'],
+      );
+    });
+
+    test('stale stock goes to the shopping list for that meal', () {
+      final lines = const PlanShoppingUseCase()(
+        [planned('1', 'curry', DateTime(2026, 12, 24))],
+        {curry.id: curry},
+        [
+          stock('coco', 'Lait de coco', 400, expiresOn: DateTime(2026, 12, 22)),
+          stock('riz', 'Riz', 500),
+        ],
+        today,
+      );
+      final byName = {for (final l in lines) l.name: l.grams};
+      expect(byName, {'Lait de coco': 400});
     });
   });
 
@@ -116,6 +160,24 @@ void main() {
       cubit.refresh();
       expect(cubit.state.plan, isEmpty);
       expect(repository.getItems(), isEmpty, reason: 'the 50 g were used');
+    });
+
+    test('flags a planned meal whose stock will be past its date', () async {
+      await repository.saveItem(
+        stock('r', 'Riz', 300, expiresOn: DateTime(2026, 12, 21)),
+      );
+      final stale = await cubit.planRecipe(rice, DateTime(2026, 12, 23));
+      expect(stale.single.id, 'r');
+      cubit.refresh();
+
+      final meal = cubit.state.plan.single;
+      expect(cubit.state.planWarnings[meal.id]!.single.id, 'r');
+      expect(cubit.state.planMatches[meal.id]!.canCook, isFalse);
+
+      await cubit.movePlanned(meal, DateTime(2026, 12, 21));
+      cubit.refresh();
+      expect(cubit.state.planWarnings, isEmpty);
+      expect(cubit.state.planMatches.values.single.canCook, isTrue);
     });
   });
 }
