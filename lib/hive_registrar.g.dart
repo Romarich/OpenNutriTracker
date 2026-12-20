@@ -25,6 +25,8 @@ import 'package:opennutritracker/core/data/dbo/user_pal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/user_weight_goal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/weight_log_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
 
 extension HiveRegistrar on HiveInterface {
   void registerAdapters() {
@@ -39,11 +41,13 @@ extension HiveRegistrar on HiveInterface {
     registerAdapter(MealDBOAdapter());
     registerAdapter(MealNutrimentsDBOAdapter());
     registerAdapter(MealSourceDBOAdapter());
+    registerAdapter(PantryItemDBOAdapter());
     registerAdapter(PhysicalActivityDBOAdapter());
     registerAdapter(PhysicalActivityTypeDBOAdapter());
     registerAdapter(ProfileDBOAdapter());
     registerAdapter(RecipeDBOAdapter());
     registerAdapter(RecipeIngredientDBOAdapter());
+    registerAdapter(ShoppingListItemDBOAdapter());
     registerAdapter(TrackedDayDBOAdapter());
     registerAdapter(UserActivityDBOAdapter());
     registerAdapter(UserDBOAdapter());
@@ -68,11 +72,13 @@ extension IsolatedHiveRegistrar on IsolatedHiveInterface {
     registerAdapter(MealDBOAdapter());
     registerAdapter(MealNutrimentsDBOAdapter());
     registerAdapter(MealSourceDBOAdapter());
+    registerAdapter(PantryItemDBOAdapter());
     registerAdapter(PhysicalActivityDBOAdapter());
     registerAdapter(PhysicalActivityTypeDBOAdapter());
     registerAdapter(ProfileDBOAdapter());
     registerAdapter(RecipeDBOAdapter());
     registerAdapter(RecipeIngredientDBOAdapter());
+    registerAdapter(ShoppingListItemDBOAdapter());
     registerAdapter(TrackedDayDBOAdapter());
     registerAdapter(UserActivityDBOAdapter());
     registerAdapter(UserDBOAdapter());
