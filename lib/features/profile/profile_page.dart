@@ -35,6 +35,8 @@ import 'package:opennutritracker/features/settings/presentation/bloc/settings_bl
 import 'package:opennutritracker/features/settings/settings_screen.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/water_goal_dialog.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
+import 'package:opennutritracker/features/pantry/presentation/screens/pantry_screen.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -340,6 +342,15 @@ class _ProfilePageState extends State<ProfilePage> {
               showChevron: true,
               onTap: () =>
                   Navigator.of(context).pushNamed(NavigationOptions.recipesRoute),
+            ),
+            // Fork-only: household fridge / pantry (lib/features/pantry).
+            _ProfileTile(
+              identifier: 'profile-pantry',
+              palette: palette,
+              icon: Icons.kitchen_outlined,
+              title: PantryStrings.of(context).title,
+              showChevron: true,
+              onTap: () => Navigator.of(context).push(PantryScreen.route()),
             ),
           ],
         ),

@@ -1,0 +1,163 @@
+# Fork-only: builds a signed APK and publishes it as a GitHub release, so the
+# app can be installed (and updated through Obtainium) from this fork.
+#
+# - A push to `main` publishes a normal release, marked "latest".
+# - A push to any other branch (a PR under test) publishes a pre-release,
+#   so it is never mistaken for a stable build. Obtainium ignores
+#   pre-releases unless "Include prereleases" is on.
+#
+# The APK is the `develop` flavor (app id `...opennutritracker.develop`,
+# name "ONT Develop"): it installs next to the official app instead of
+# clashing with its signature. Every build signs with the same key, kept in
+# the repository secrets, so each one installs over the previous one.
+#
+# Required secrets (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+#   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Optional: SUPABASE_PROJECT_URL, SUPABASE_PROJECT_ANON_KEY (backend food
+# search; Open Food Facts works without them).
+#
+# The file name is unique to the fork so upstream syncs never touch it. See
+# docs/fork/apk.md.
+name: Fork APK
+
+on:
+  push:
+    branches:
+      - '**'
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+concurrency:
+  group: fork-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    # Never runs on upstream or another fork.
+    if: github.repository == 'Romarich/OpenNutriTracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Check signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=()
+          [ -n "$KEYSTORE" ] || missing+=(ANDROID_KEYSTORE_BASE64)
+          [ -n "$STORE_PASSWORD" ] || missing+=(ANDROID_KEYSTORE_PASSWORD)
+          [ -n "$KEY_ALIAS" ] || missing+=(ANDROID_KEY_ALIAS)
+          [ -n "$KEY_PASSWORD" ] || missing+=(ANDROID_KEY_PASSWORD)
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]}. See docs/fork/apk.md."
+            exit 1
+          fi
+
+      - name: Setup Java
+        uses: actions/setup-java@v6.1.0
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter + cache packages
+        uses: ./.github/actions/setup-flutter-cache
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Write .env
+        uses: ./.github/actions/write-env-file
+        with:
+          sentry_dns: https://stub@sentry.invalid/0
+          supabase_project_url: ${{ secrets.SUPABASE_PROJECT_URL || 'https://stub.supabase.co' }}
+          supabase_project_anon_key: ${{ secrets.SUPABASE_PROJECT_ANON_KEY || 'stub' }}
+
+      - name: Write signing config
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE" | base64 --decode > android/app/fork-release.jks
+          {
+            echo "storeFile=fork-release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Work out the version
+        id: version
+        run: |
+          base=$(grep '^version:' pubspec.yaml | sed -E 's/version: *([^+]+).*/\1/')
+          # versionCode must grow with every build for an update to install
+          # over the previous one, whatever upstream's build number is.
+          code=$((100000 + GITHUB_RUN_NUMBER))
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            name="${base}-fork.${GITHUB_RUN_NUMBER}"
+            prerelease=false
+          else
+            slug=$(echo "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9' '-' | sed -E 's/-+/-/g; s/^-|-$//g' | cut -c1-30)
+            name="${base}-test.${GITHUB_RUN_NUMBER}-${slug}"
+            prerelease=true
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+      - name: Install Flutter packages
+        run: flutter pub get
+
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build APK
+        run: >
+          flutter build apk --release --flavor develop
+          --build-name "${{ steps.version.outputs.name }}"
+          --build-number "${{ steps.version.outputs.code }}"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.version.outputs.name }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          apk="OpenNutriTracker-fork-${NAME}.apk"
+          cp build/app/outputs/flutter-apk/app-develop-release.apk "$apk"
+          sha=$(git rev-parse --short HEAD)
+          if [ "$PRERELEASE" = "true" ]; then
+            notes="Build de test (pre-release) de la branche \`${GITHUB_REF_NAME}\`, commit ${sha}. Pas une version stable."
+            flags=(--prerelease --latest=false)
+          else
+            notes="Version du fork construite depuis \`main\`, commit ${sha}."
+            flags=(--latest)
+          fi
+          gh release create "v${NAME}" "$apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "${NAME}" \
+            --notes "$notes" \
+            "${flags[@]}"
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/app/fork-release.jks android/key.properties

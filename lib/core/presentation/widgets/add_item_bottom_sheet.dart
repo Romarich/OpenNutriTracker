@@ -10,6 +10,8 @@ import 'package:opennutritracker/features/add_meal/presentation/add_meal_screen.
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/meal_item_card.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
+import 'package:opennutritracker/features/pantry/presentation/screens/pantry_eat_screen.dart';
 
 class AddItemBottomSheet extends StatelessWidget {
   final DateTime day;
@@ -212,6 +214,29 @@ class AddItemBottomSheet extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).pushNamed(NavigationOptions.recipesRoute);
+              },
+            ),
+          ),
+          // Fork-only: log something from the fridge (lib/features/pantry).
+          Semantics(
+            identifier: 'add-item-pantry',
+            child: ListTile(
+              title: Text(
+                PantryStrings.of(context).fromFridge,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+              ),
+              // ignore: sized_box_for_whitespace
+              leading: Container(
+                height: double.infinity,
+                child: const Icon(Icons.kitchen_outlined),
+              ),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  PantryEatScreen.route(day, suggestedType: suggestedType),
+                );
               },
             ),
           ),

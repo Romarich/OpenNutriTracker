@@ -15,6 +15,8 @@ import 'package:opennutritracker/features/recipes/presentation/screens/recipe_bu
 import 'package:opennutritracker/features/recipes/presentation/widgets/ingredient_list_item.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/recipe_nutrition_summary.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
+import 'package:opennutritracker/features/pantry/presentation/widgets/plan_dialog.dart';
 
 class RecipeDetailArguments {
   final String recipeId;
@@ -79,6 +81,15 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       appBar: AppBar(
         title: Text(recipe.name),
         actions: [
+          // Fork-only: plan this recipe for a day (lib/features/pantry).
+          Semantics(
+            identifier: 'recipe-detail-plan',
+            child: IconButton(
+              tooltip: PantryStrings.of(context).plan,
+              icon: const Icon(Icons.event_available_outlined),
+              onPressed: () => planRecipeFlow(context, recipe),
+            ),
+          ),
           IconButton(
             tooltip: S.of(context).shareRecipeLabel,
             icon: const Icon(Icons.share_outlined),
