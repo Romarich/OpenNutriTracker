@@ -38,9 +38,10 @@ Choix faits pour que les mises à jour depuis upstream restent faciles :
 - **Pas de chaîne dans les fichiers `intl_*.arb`.** Weblate les réécrit en
   amont plusieurs fois par semaine. Les textes sont dans
   `presentation/pantry_strings.dart`, en français et en anglais.
-- **Identifiants Hive 200 et 201**, loin de ceux d'upstream (0 à 23 en
+- **Identifiants Hive 150 et 151**, loin de ceux d'upstream (0 à 23 en
   décembre 2026), pour qu'un nouveau type upstream ne tombe jamais sur le même
-  numéro.
+  numéro. Pas 200 ni 201 : `Hive.initFlutter` y enregistre ses propres
+  adaptateurs (couleur et heure), et l'appli plante au démarrage.
 
 Les boîtes (`PantryItemBox`, `PantryShoppingListBox`) sont globales : elles
 sont partagées par tous les profils du téléphone, comme les recettes.

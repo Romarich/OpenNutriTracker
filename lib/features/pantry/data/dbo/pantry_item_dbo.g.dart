@@ -8,7 +8,7 @@ part of 'pantry_item_dbo.dart';
 
 class PantryItemDBOAdapter extends TypeAdapter<PantryItemDBO> {
   @override
-  final typeId = 200;
+  final typeId = 150;
 
   @override
   PantryItemDBO read(BinaryReader reader) {

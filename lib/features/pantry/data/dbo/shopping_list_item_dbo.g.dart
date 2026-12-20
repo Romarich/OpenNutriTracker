@@ -8,7 +8,7 @@ part of 'shopping_list_item_dbo.dart';
 
 class ShoppingListItemDBOAdapter extends TypeAdapter<ShoppingListItemDBO> {
   @override
-  final typeId = 201;
+  final typeId = 151;
 
   @override
   ShoppingListItemDBO read(BinaryReader reader) {

@@ -7,16 +7,17 @@ part 'pantry_item_dbo.g.dart';
 /// One thing the household has in stock: a raw ingredient (a pack of
 /// pasta, 500 g of chicken) or a dish cooked ahead of time (#745).
 ///
-/// Fork-only feature. Type ids 200+ are kept well away from upstream's
+/// Fork-only feature. Type ids 150+ are kept well away from upstream's
 /// (0–30 at the time of writing) so a future upstream DBO can never collide
-/// with this one when the fork is synced.
+/// with this one when the fork is synced. Not 200 or 201: `Hive.initFlutter`
+/// registers its Color and TimeOfDay adapters there.
 ///
 /// Sync-ready by design (#79): every row carries a stable uuid, an
 /// [updatedAt] for last-write-wins merges and a [deletedAt] tombstone so
 /// a deletion can travel to the other phone instead of the row coming back
 /// on the next sync. Nothing reads [householdId] yet: null means "only on
 /// this device".
-@HiveType(typeId: 200)
+@HiveType(typeId: 150)
 @JsonSerializable(explicitToJson: true)
 class PantryItemDBO extends HiveObject {
   @HiveField(0)

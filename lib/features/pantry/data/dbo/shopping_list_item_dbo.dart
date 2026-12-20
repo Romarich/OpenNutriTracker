@@ -6,7 +6,7 @@ part 'shopping_list_item_dbo.g.dart';
 
 /// One line of the household shopping list. Same sync-ready fields as
 /// `PantryItemDBO` (uuid, [updatedAt], [deletedAt] tombstone, [householdId]).
-@HiveType(typeId: 201)
+@HiveType(typeId: 151)
 @JsonSerializable(explicitToJson: true)
 class ShoppingListItemDBO extends HiveObject {
   @HiveField(0)
