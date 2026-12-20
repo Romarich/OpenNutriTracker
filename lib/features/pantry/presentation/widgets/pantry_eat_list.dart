@@ -48,6 +48,7 @@ class PantryEatList extends StatefulWidget {
 class _PantryEatListState extends State<PantryEatList> {
   late final Future<PantryRepository> _repository =
       (widget.openRepository ?? PantryModule.repository)();
+  bool _showToCook = false;
 
   @override
   Widget build(BuildContext context) {
@@ -89,77 +90,150 @@ class _PantryEatListState extends State<PantryEatList> {
 
   Widget _list(BuildContext context, PantryRepository repository) {
     final s = PantryStrings.of(context);
-    final today = DateTime.now();
-    final items = _eatable(repository);
-    if (items.isEmpty) {
-      return Align(
-        alignment: Alignment.topCenter,
-        child: Padding(
-          padding: const EdgeInsets.all(Dimens.spacing32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                s.nothingToEat,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: Dimens.spacing16),
-              Semantics(
-                identifier: 'pantry-eat-open-pantry',
-                child: FilledButton.icon(
-                  icon: const Icon(Icons.kitchen_outlined),
-                  label: Text(s.openPantry),
-                  onPressed: () async {
-                    await Navigator.of(context).push(PantryScreen.route());
-                    if (mounted) setState(() {});
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+    final loggable = _eatable(repository);
+    final ready = [
+      for (final i in loggable)
+        if (i.eatsAsIs) i,
+    ];
+    final toCook = [
+      for (final i in loggable)
+        if (!i.eatsAsIs) i,
+    ];
+    if (loggable.isEmpty) {
+      return _empty(context, s.nothingToEat);
     }
+    final toggle = toCook.isEmpty
+        ? null
+        : Semantics(
+            identifier: 'pantry-eat-toggle-to-cook',
+            child: TextButton.icon(
+              icon: Icon(_showToCook ? Icons.expand_less : Icons.expand_more),
+              label: Text(
+                _showToCook ? s.hideToCook : s.showToCook(toCook.length),
+              ),
+              onPressed: () => setState(() => _showToCook = !_showToCook),
+            ),
+          );
     return Semantics(
       identifier: 'pantry-eat-list',
-      child: ListView.builder(
-        itemCount: items.length,
-        itemBuilder: (context, i) {
-          final item = items[i];
-          final days = item.daysUntilExpiry(today);
-          return ListTile(
-            leading: Icon(
-              item.isPrepared
-                  ? Icons.soup_kitchen_outlined
-                  : locationIcon(item.location),
+      child: ListView(
+        children: [
+          if (ready.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(Dimens.spacing16),
+              child: Text(
+                s.nothingReady,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             ),
-            title: Text(
-              item.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          for (final item in ready) _tile(context, repository, item),
+          ?toggle,
+          if (_showToCook) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing16),
+              child: Text(
+                s.toCookHeader,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
             ),
-            subtitle: Text(
-              item.isPrepared
-                  ? '${s.preparedDish} · ${s.amount(item.quantity, item.unit)}'
-                  : s.amount(item.quantity, item.unit),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: days == null
-                ? null
-                : Text(
-                    s.expiresIn(days),
-                    style: TextStyle(
-                      color: expiryColor(context, days),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-            onTap: () => _eat(context, repository, item),
-          );
-        },
+            for (final item in toCook)
+              _tile(context, repository, item, canMarkReady: true),
+          ],
+        ],
       ),
     );
+  }
+
+  Widget _empty(BuildContext context, String message) {
+    final s = PantryStrings.of(context);
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: const EdgeInsets.all(Dimens.spacing32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: Dimens.spacing16),
+            Semantics(
+              identifier: 'pantry-eat-open-pantry',
+              child: FilledButton.icon(
+                icon: const Icon(Icons.kitchen_outlined),
+                label: Text(s.openPantry),
+                onPressed: () async {
+                  await Navigator.of(context).push(PantryScreen.route());
+                  if (mounted) setState(() {});
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(
+    BuildContext context,
+    PantryRepository repository,
+    PantryItemEntity item, {
+    bool canMarkReady = false,
+  }) {
+    final s = PantryStrings.of(context);
+    final days = item.daysUntilExpiry(DateTime.now());
+    final expiry = days == null
+        ? null
+        : Text(
+            s.expiresIn(days),
+            style: TextStyle(
+              color: expiryColor(context, days),
+              fontWeight: FontWeight.w600,
+            ),
+          );
+    return ListTile(
+      leading: Icon(
+        item.isPrepared
+            ? Icons.soup_kitchen_outlined
+            : locationIcon(item.location),
+      ),
+      title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        item.isPrepared
+            ? '${s.preparedDish} · ${s.amount(item.quantity, item.unit)}'
+            : s.amount(item.quantity, item.unit),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: canMarkReady
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ?expiry,
+                Semantics(
+                  identifier: 'pantry-eat-mark-ready',
+                  child: IconButton(
+                    tooltip: s.markReady,
+                    icon: const Icon(Icons.check_circle_outline),
+                    onPressed: () => _markReady(repository, item),
+                  ),
+                ),
+              ],
+            )
+          : expiry,
+      onTap: () => _eat(context, repository, item),
+    );
+  }
+
+  Future<void> _markReady(
+    PantryRepository repository,
+    PantryItemEntity item,
+  ) async {
+    await repository.saveItem(item.copyWith(readyToEat: true));
+    if (mounted) setState(() {});
   }
 
   Future<void> _eat(

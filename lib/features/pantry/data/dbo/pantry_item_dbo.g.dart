@@ -31,13 +31,14 @@ class PantryItemDBOAdapter extends TypeAdapter<PantryItemDBO> {
       updatedAt: fields[11] as DateTime,
       deletedAt: fields[12] as DateTime?,
       householdId: fields[13] as String?,
+      readyToEat: fields[14] as bool?,
     );
   }
 
   @override
   void write(BinaryWriter writer, PantryItemDBO obj) {
     writer
-      ..writeByte(14)
+      ..writeByte(15)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -65,7 +66,9 @@ class PantryItemDBOAdapter extends TypeAdapter<PantryItemDBO> {
       ..writeByte(12)
       ..write(obj.deletedAt)
       ..writeByte(13)
-      ..write(obj.householdId);
+      ..write(obj.householdId)
+      ..writeByte(14)
+      ..write(obj.readyToEat);
   }
 
   @override
@@ -105,6 +108,7 @@ PantryItemDBO _$PantryItemDBOFromJson(Map<String, dynamic> json) =>
           ? null
           : DateTime.parse(json['deletedAt'] as String),
       householdId: json['householdId'] as String?,
+      readyToEat: json['readyToEat'] as bool?,
     );
 
 Map<String, dynamic> _$PantryItemDBOToJson(PantryItemDBO instance) =>
@@ -123,4 +127,5 @@ Map<String, dynamic> _$PantryItemDBOToJson(PantryItemDBO instance) =>
       'updatedAt': instance.updatedAt.toIso8601String(),
       'deletedAt': instance.deletedAt?.toIso8601String(),
       'householdId': instance.householdId,
+      'readyToEat': instance.readyToEat,
     };

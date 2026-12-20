@@ -151,6 +151,29 @@ class PantryStrings {
 
   String get fridgeTab => _t('Frigo', 'Fridge');
   String get fromFridge => _t('Depuis le frigo', 'From the fridge');
+  String get readyToEat => _t('Se mange tel quel', 'Ready to eat');
+  String get readyToEatHint => _t(
+    'Proposé en collation, sans devoir cuisiner',
+    'Offered as a snack, no cooking needed',
+  );
+  String showToCook(int n) => n == 1
+      ? _t(
+          'Afficher aussi l’aliment à cuisiner',
+          'Also show the food that needs cooking',
+        )
+      : _t(
+          'Afficher aussi les $n aliments à cuisiner',
+          'Also show the $n foods that need cooking',
+        );
+  String get hideToCook =>
+      _t('Masquer les aliments à cuisiner', 'Hide foods that need cooking');
+  String get toCookHeader => _t('À cuisiner', 'Needs cooking');
+  String get markReady =>
+      _t('Marquer « se mange tel quel »', 'Mark as ready to eat');
+  String get nothingReady => _t(
+    'Rien n’est marqué « se mange tel quel » dans le stock. Coche-le sur un aliment (yaourt, fruit…) pour le voir ici.',
+    'Nothing in stock is marked ready to eat. Tick it on a food (yoghurt, fruit…) to see it here.',
+  );
   String get nothingToEat => _t(
     'Rien dans le stock ne peut être ajouté au journal. Il faut un aliment trouvé par recherche ou scan, ou un plat préparé.',
     'Nothing in stock can be logged. It takes a food found by search or scan, or a prepared dish.',

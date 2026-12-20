@@ -72,6 +72,12 @@ class PantryItemDBO extends HiveObject {
   @HiveField(13)
   final String? householdId;
 
+  /// An ingredient that can be eaten as it is (a yoghurt, an apple), as
+  /// opposed to one that needs cooking. Null on rows saved before the field
+  /// existed, read as false.
+  @HiveField(14)
+  final bool? readyToEat;
+
   PantryItemDBO({
     required this.id,
     required this.kind,
@@ -87,6 +93,7 @@ class PantryItemDBO extends HiveObject {
     required this.updatedAt,
     required this.deletedAt,
     required this.householdId,
+    this.readyToEat,
   });
 
   factory PantryItemDBO.fromJson(Map<String, dynamic> json) =>

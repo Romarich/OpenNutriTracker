@@ -54,6 +54,9 @@ class PantryItemEntity extends Equatable {
   final DateTime? deletedAt;
   final String? householdId;
 
+  /// Can be eaten as it is, without cooking (see [eatsAsIs]).
+  final bool readyToEat;
+
   const PantryItemEntity({
     required this.id,
     required this.kind,
@@ -69,11 +72,16 @@ class PantryItemEntity extends Equatable {
     this.recipeId,
     this.deletedAt,
     this.householdId,
+    this.readyToEat = false,
   });
 
   bool get isDeleted => deletedAt != null;
 
   bool get isPrepared => kind == PantryItemKind.prepared;
+
+  /// Offered as a snack: a prepared dish, or an ingredient marked as ready
+  /// to eat.
+  bool get eatsAsIs => isPrepared || readyToEat;
 
   /// Whole days until [expiresOn], counted from [today]'s date. Negative
   /// once past; null when no date was entered.
@@ -102,6 +110,7 @@ class PantryItemEntity extends Equatable {
     updatedAt: dbo.updatedAt,
     deletedAt: dbo.deletedAt,
     householdId: dbo.householdId,
+    readyToEat: dbo.readyToEat ?? false,
   );
 
   PantryItemDBO toDBO() => PantryItemDBO(
@@ -121,6 +130,7 @@ class PantryItemEntity extends Equatable {
     updatedAt: updatedAt,
     deletedAt: deletedAt,
     householdId: householdId,
+    readyToEat: readyToEat,
   );
 
   PantryItemEntity copyWith({
@@ -135,6 +145,7 @@ class PantryItemEntity extends Equatable {
     String? recipeId,
     DateTime? updatedAt,
     DateTime? deletedAt,
+    bool? readyToEat,
   }) => PantryItemEntity(
     id: id,
     kind: kind ?? this.kind,
@@ -150,6 +161,7 @@ class PantryItemEntity extends Equatable {
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt ?? this.deletedAt,
     householdId: householdId,
+    readyToEat: readyToEat ?? this.readyToEat,
   );
 
   @override
@@ -168,5 +180,6 @@ class PantryItemEntity extends Equatable {
     updatedAt,
     deletedAt,
     householdId,
+    readyToEat,
   ];
 }

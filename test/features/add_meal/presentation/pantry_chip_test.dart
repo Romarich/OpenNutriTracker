@@ -125,7 +125,14 @@ void main() {
           portionWeightG: 350,
           meal: food('Lasagnes'),
         ),
+        // Needs cooking: only behind the "also show" toggle.
         stock('pasta', 'Pâtes', 500, meal: food('Pâtes')),
+        stock(
+          'yog',
+          'Yaourt',
+          500,
+          meal: food('Yaourt'),
+        ).copyWith(readyToEat: true),
         stock('free', 'Restes de soupe', 1, unit: PantryUnit.piece),
       ]),
     );
@@ -139,8 +146,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Lasagnes'), findsOneWidget);
-    expect(find.text('Pâtes'), findsOneWidget);
+    expect(find.text('Yaourt'), findsOneWidget);
+    expect(find.text('Pâtes'), findsNothing);
     expect(find.text('Restes de soupe'), findsNothing);
+
+    await tester.tap(find.text('Also show the food that needs cooking'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pâtes'), findsOneWidget);
+
+    // Marking it ready keeps it in the list once the toggle is closed.
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('Mark as ready to eat'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Mark as ready to eat'), findsNothing);
+    expect(find.text('Pâtes'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, 'pates');
     await tester.pumpAndSettle();

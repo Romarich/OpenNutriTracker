@@ -30,6 +30,7 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
   late PantryUnit _unit;
   late PantryLocation _location;
   DateTime? _expiresOn;
+  late bool _readyToEat;
 
   @override
   void initState() {
@@ -43,6 +44,7 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
     _unit = item.unit;
     _location = item.location;
     _expiresOn = item.expiresOn;
+    _readyToEat = item.readyToEat;
   }
 
   static String _format(double v) =>
@@ -126,6 +128,17 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
                 ),
               ),
             ],
+            if (!isPrepared)
+              Semantics(
+                identifier: 'pantry-item-ready-to-eat',
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(s.readyToEat),
+                  subtitle: Text(s.readyToEatHint),
+                  value: _readyToEat,
+                  onChanged: (v) => setState(() => _readyToEat = v),
+                ),
+              ),
             const SizedBox(height: Dimens.spacing16),
             Text(s.location, style: Theme.of(context).textTheme.labelLarge),
             const SizedBox(height: Dimens.spacing8),
@@ -219,6 +232,7 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
         expiresOn: _expiresOn,
         clearExpiresOn: _expiresOn == null,
         portionWeightG: weight != null && weight > 0 ? weight : null,
+        readyToEat: _readyToEat,
       ),
     );
   }
