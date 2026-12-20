@@ -36,8 +36,8 @@ class PantryStrings {
     'Nothing in stock yet. Add food with the + button.',
   );
   String get emptyCook => _t(
-    'Aucune recette ne correspond au stock. Ajoute des aliments ou crée des recettes.',
-    'No recipe matches your stock yet. Add food or create recipes.',
+    'Aucune recette enregistrée. Crée-en une dans Recettes : elle apparaîtra ici avec ce que tu as en stock.',
+    'No saved recipes yet. Create one in Recipes: it shows up here with what you have in stock.',
   );
   String get emptyShopping =>
       _t('La liste de courses est vide.', 'The shopping list is empty.');

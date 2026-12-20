@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:opennutritracker/core/data/data_source/recipe_data_source.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_all_recipes_usecase.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -67,6 +68,9 @@ class _PantryScreenState extends State<PantryScreen> {
         return BlocProvider(
           create: (ctx) => PantryCubit(
             repository,
+            recipeChanges: widget.loadRecipes == null
+                ? locator<RecipeDataSource>().watch()
+                : null,
             loadRecipes:
                 widget.loadRecipes ??
                 () => locator<GetAllRecipesUseCase>().getAll(),

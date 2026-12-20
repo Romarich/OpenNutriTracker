@@ -65,7 +65,7 @@ void main() {
       expect(match.canCook, isFalse);
     });
 
-    test('leaves out recipes with nothing in stock and ignores dishes', () {
+    test('lists a recipe with nothing in stock, ignoring dishes', () {
       final r = recipe('Salade', {food('Salade verte'): 100});
       final result = useCase(
         [r],
@@ -80,7 +80,11 @@ void main() {
         ],
         today,
       );
-      expect(result, isEmpty);
+      expect(result.single.coverage, 0);
+      expect(
+        result.single.ingredients.single.availability,
+        IngredientAvailability.missing,
+      );
     });
 
     test('a row counted in pieces counts as enough', () {

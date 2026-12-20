@@ -83,5 +83,11 @@ void main() {
   testWidgets('shows an empty state with no stock', (tester) async {
     await pump(tester);
     expect(find.textContaining('Nothing in stock yet'), findsOneWidget);
+
+    // The recipe is still offered, with nothing in stock.
+    await tester.tap(find.text('Cook'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pâtes au beurre'), findsOneWidget);
+    expect(find.text('0/2 ingredients in stock'), findsOneWidget);
   });
 }

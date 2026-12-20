@@ -48,11 +48,16 @@ class PantryCubit extends Cubit<PantryState> {
   final MatchRecipesUseCase _match;
   final PlanStockConsumptionUseCase _plan;
   StreamSubscription<void>? _sub;
+  StreamSubscription<void>? _recipeSub;
 
   PantryCubit(
     this._repository, {
     required List<RecipeEntity> Function() loadRecipes,
     required PantryIntakeLogger logIntake,
+
+    /// Fires when the recipe library changes, so a recipe created or edited
+    /// while this screen is open shows up.
+    Stream<void>? recipeChanges,
     MatchRecipesUseCase match = const MatchRecipesUseCase(),
     PlanStockConsumptionUseCase plan = const PlanStockConsumptionUseCase(),
   }) : _loadRecipes = loadRecipes,
@@ -61,6 +66,7 @@ class PantryCubit extends Cubit<PantryState> {
        _plan = plan,
        super(const PantryState()) {
     _sub = _repository.watch().listen((_) => refresh());
+    _recipeSub = recipeChanges?.listen((_) => refresh());
     refresh();
   }
 
@@ -287,6 +293,7 @@ class PantryCubit extends Cubit<PantryState> {
   @override
   Future<void> close() async {
     await _sub?.cancel();
+    await _recipeSub?.cancel();
     return super.close();
   }
 }

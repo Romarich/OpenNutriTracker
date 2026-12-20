@@ -10,8 +10,9 @@ class MatchRecipesUseCase {
   const MatchRecipesUseCase([this._matcher = const FoodNameMatcher()]);
 
   /// Recipes sorted best first: most ingredients in stock, then the one
-  /// that uses up the food closest to its date, then by name. Recipes with
-  /// no ingredient in stock at all are left out.
+  /// that uses up the food closest to its date, then by name. Every recipe
+  /// is listed, even with nothing in stock: its missing ingredients can still
+  /// go to the shopping list.
   List<RecipeMatch> call(
     List<RecipeEntity> recipes,
     List<PantryItemEntity> stock,
@@ -22,12 +23,7 @@ class MatchRecipesUseCase {
     );
     final matches = <RecipeMatch>[];
     for (final recipe in recipes) {
-      final match = matchRecipe(recipe, ingredientsInStock, today);
-      if (match.ingredients.any(
-        (i) => i.availability != IngredientAvailability.missing,
-      )) {
-        matches.add(match);
-      }
+      matches.add(matchRecipe(recipe, ingredientsInStock, today));
     }
     matches.sort((a, b) {
       final byCoverage = b.coverage.compareTo(a.coverage);
