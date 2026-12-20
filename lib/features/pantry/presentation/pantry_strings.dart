@@ -112,6 +112,7 @@ class PantryStrings {
   String get inStock => _t('En stock', 'In stock');
   String get missing => _t('Manquant', 'Missing');
 
+  String get fridgeTab => _t('Frigo', 'Fridge');
   String get fromFridge => _t('Depuis le frigo', 'From the fridge');
   String get nothingToEat => _t(
     'Rien dans le stock ne peut être ajouté au journal. Il faut un aliment trouvé par recherche ou scan, ou un plat préparé.',

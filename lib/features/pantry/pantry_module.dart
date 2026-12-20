@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
@@ -18,6 +19,12 @@ class PantryModule {
   static const shoppingBoxName = 'PantryShoppingListBox';
 
   static Future<PantryRepository>? _repository;
+
+  /// Points [repository] at [repository] in tests; null restores the
+  /// default.
+  @visibleForTesting
+  static void overrideForTest(PantryRepository? repository) =>
+      _repository = repository == null ? null : Future.value(repository);
 
   static Future<PantryRepository> repository() =>
       _repository ??= _open().catchError((Object e) {

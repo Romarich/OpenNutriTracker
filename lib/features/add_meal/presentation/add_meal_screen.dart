@@ -40,6 +40,8 @@ import 'package:opennutritracker/features/meal_detail/util/hydrate_off_meal.dart
 import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/features/scanner/util/barcode_check_digit.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
+import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_eat_list.dart';
 
 class AddMealScreen extends StatefulWidget {
   const AddMealScreen({super.key});
@@ -346,6 +348,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
   /// or clearing the field keeps the user on it.
   _SearchSource _resolveSource(String trimmed) {
     if (_source == _SearchSource.favourites) return _SearchSource.favourites;
+    if (_source == _SearchSource.pantry) return _SearchSource.pantry;
     if (trimmed.isEmpty) return _SearchSource.recent;
     if (_source == _SearchSource.recent) {
       // Typing searches every source at once (All) by default — unless the
@@ -464,6 +467,13 @@ class _AddMealScreenState extends State<AddMealScreen> {
               child: chip(
                 _SearchSource.favourites,
                 S.of(context).favouritesLabel,
+              ),
+            ),
+            Semantics(
+              identifier: 'add-meal-source-pantry',
+              child: chip(
+                _SearchSource.pantry,
+                PantryStrings.of(context).fridgeTab,
               ),
             ),
             chip(_SearchSource.all, S.of(context).allItemsLabel),
@@ -773,6 +783,15 @@ class _AddMealScreenState extends State<AddMealScreen> {
         );
       case _SearchSource.favourites:
         return _buildFavouriteResults(context, query);
+      case _SearchSource.pantry:
+        return PantryEatList(
+          day: _day,
+          suggestedType: _mealType.getIntakeType(),
+          query: query,
+          onLogged: () => Navigator.of(
+            context,
+          ).popUntil(namedRouteOrFirst(NavigationOptions.mainRoute)),
+        );
       case _SearchSource.recent:
         return BlocBuilder<RecentMealBloc, RecentMealState>(
           bloc: _recentMealBloc,
@@ -1139,4 +1158,5 @@ class AddMealScreenArguments {
   AddMealScreenArguments(this.mealType, this.day);
 }
 
-enum _SearchSource { recent, favourites, all, products, food }
+// `pantry` is fork-only (lib/features/pantry).
+enum _SearchSource { recent, favourites, pantry, all, products, food }

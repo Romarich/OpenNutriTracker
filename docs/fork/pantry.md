@@ -9,7 +9,9 @@ liste de courses.
 On y accède depuis l'onglet **Profil**, section Recettes, ligne
 **Frigo et placards**. Le bouton **+** propose aussi **Depuis le frigo** :
 on choisit un article du stock, la quantité et le repas, et il est ajouté au
-journal du jour affiché puis retiré du stock.
+journal du jour affiché puis retiré du stock. Sur l'écran d'ajout d'un
+repas, la pastille **Frigo** (après Favoris) liste les mêmes articles, filtrés
+par la recherche.
 
 ## Ce que ça fait
 
@@ -30,6 +32,7 @@ Tout est dans `lib/features/pantry/`, plus :
 
 - une tuile dans `lib/features/profile/profile_page.dart` (l'accès au frigo) ;
 - une ligne « Depuis le frigo » dans `lib/core/presentation/widgets/add_item_bottom_sheet.dart` ;
+- la pastille Frigo dans `lib/features/add_meal/presentation/add_meal_screen.dart` (une valeur d'enum, un cas, une pastille) ;
 - les lignes générées dans `lib/hive_registrar.g.dart` ;
 - les tests dans `test/unit_test/pantry/` et `test/widget_test/pantry/`.
 
@@ -90,6 +93,7 @@ même fusion quand il n'y a pas de conflit.
 
 Les seuls conflits possibles avec cette fonctionnalité sont dans
 `profile_page.dart` (si upstream modifie la section Recettes),
-`add_item_bottom_sheet.dart` (si upstream modifie la ligne Recettes du menu +) et
+`add_item_bottom_sheet.dart` (si upstream modifie la ligne Recettes du menu +),
+`add_meal_screen.dart` (si upstream modifie les pastilles de source) et
 `hive_registrar.g.dart` (fichier généré : en cas de conflit, garder n'importe
 quelle version puis relancer `build_runner`).
