@@ -6,6 +6,7 @@ import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_enti
 import 'package:opennutritracker/features/pantry/domain/entity/recipe_match.dart';
 import 'package:opennutritracker/features/pantry/presentation/cubit/pantry_cubit.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
+import 'package:opennutritracker/features/pantry/presentation/widgets/ingredient_status_tile.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_labels.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_sheets.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/plan_dialog.dart';
@@ -68,7 +69,11 @@ class PantryCookTab extends StatelessWidget {
       for (final meal in state.plan) {
         if (meal.day != currentDay) {
           currentDay = meal.day;
-          final diff = currentDay.difference(today).inDays;
+          final diff = DateTime.utc(
+            currentDay.year,
+            currentDay.month,
+            currentDay.day,
+          ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
           final label = diff < 0
               ? '${s.late} · ${localizations.formatMediumDate(currentDay)}'
               : diff == 0
@@ -114,6 +119,7 @@ class PantryCookTab extends StatelessWidget {
               onPressed: () async {
                 final messenger = ScaffoldMessenger.of(context);
                 final n = await context.read<PantryCubit>().shopForPlan();
+                messenger.hideCurrentSnackBar();
                 messenger.showSnackBar(
                   SnackBar(content: Text(s.addedToList(n))),
                 );
@@ -182,31 +188,13 @@ class PantryCookTab extends StatelessWidget {
 }
 
 List<Widget> _ingredientTiles(BuildContext context, RecipeMatch match) {
-  final s = PantryStrings.of(context);
+  final state = context.read<PantryCubit>().state;
   return [
     for (final ingredient in match.ingredients)
-      ListTile(
-        dense: true,
-        leading: Icon(switch (ingredient.availability) {
-          IngredientAvailability.available => Icons.check,
-          IngredientAvailability.partial => Icons.timelapse,
-          IngredientAvailability.missing => Icons.close,
-        }, size: 18),
-        title: Text(
-          ingredient.ingredient.snapshotMeal.name ?? '',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(switch (ingredient.availability) {
-          IngredientAvailability.available => s.inStock,
-          IngredientAvailability.partial => s.missingAmount(
-            s.amount(ingredient.missingG.ceilToDouble(), PantryUnit.g),
-          ),
-          IngredientAvailability.missing => s.missing,
-        }),
-        trailing: Text(
-          s.amount(ingredient.ingredient.convertedAmountG, PantryUnit.g),
-        ),
+      IngredientStatusTile(
+        ingredient: ingredient,
+        shopping: state.shopping,
+        locations: state.locations,
       ),
   ];
 }
@@ -402,7 +390,11 @@ class _MatchCard extends StatelessWidget {
               spacing: Dimens.spacing8,
               runSpacing: Dimens.spacing4,
               children: [
-                if (match.missing.isNotEmpty)
+                if (match.missing.isNotEmpty &&
+                    !allMissingListed(
+                      match,
+                      context.read<PantryCubit>().state.shopping,
+                    ))
                   Semantics(
                     identifier: 'pantry-cook-add-missing',
                     child: OutlinedButton.icon(
@@ -455,7 +447,9 @@ class _MatchCard extends StatelessWidget {
     final s = PantryStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final n = await context.read<PantryCubit>().addMissingToShopping(match);
-    messenger.showSnackBar(SnackBar(content: Text(s.addedToList(n))));
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(s.addedToList(n))));
   }
 
   Future<void> _cook(BuildContext context) async {

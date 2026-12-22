@@ -127,8 +127,19 @@ class PantryStrings {
       _t('Recette cuisinée, stock mis à jour', 'Cooked, stock updated');
   String get addMissingToList =>
       _t('Ajouter les manquants aux courses', 'Add missing items to the list');
-  String addedToList(int n) =>
-      _t('$n article(s) ajouté(s) aux courses', '$n item(s) added to the list');
+  String addedToList(int n) => switch (n) {
+    0 => _t(
+      'Tout est déjà dans la liste des courses',
+      'Everything is already on the shopping list',
+    ),
+    1 => _t('1 article ajouté aux courses', '1 item added to the list'),
+    _ => _t('$n articles ajoutés aux courses', '$n items added to the list'),
+  };
+  String onShoppingList(String? amount) => amount == null
+      ? _t('Dans les courses', 'On the shopping list')
+      : _t('Dans les courses ($amount)', 'On the shopping list ($amount)');
+  String get allOnList => _t('Tout est dans les courses', 'All on the list');
+  String get inYourStock => _t('Dans ton stock', 'In your stock');
   String missingAmount(String amount) =>
       _t('manque $amount', '$amount missing');
   String get inStock => _t('En stock', 'In stock');

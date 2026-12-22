@@ -46,6 +46,7 @@ class _EatDialog extends StatefulWidget {
 
 class _EatDialogState extends State<_EatDialog> {
   late final TextEditingController _amount;
+  late final double _initial;
   late IntakeTypeEntity _type =
       widget.initialType ?? suggestedIntakeType(DateTime.now());
 
@@ -53,12 +54,12 @@ class _EatDialogState extends State<_EatDialog> {
   void initState() {
     super.initState();
     final unit = widget.item.unit;
+    final quantity = widget.item.quantity;
     final initial = unit.isMass
-        ? (widget.item.quantity < 100 ? widget.item.quantity : 100.0)
-        : 1.0;
-    _amount = TextEditingController(
-      text: initial.toStringAsFixed(initial == initial.roundToDouble() ? 0 : 1),
-    );
+        ? (quantity < 100 ? quantity : 100.0)
+        : (quantity < 1 ? quantity : 1.0);
+    _initial = initial;
+    _amount = TextEditingController(text: _format(initial));
   }
 
   @override
@@ -67,10 +68,18 @@ class _EatDialogState extends State<_EatDialog> {
     super.dispose();
   }
 
+  static String _format(double v) =>
+      v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1);
+
+  /// The amount typed, read as the exact proposed amount when left as
+  /// shown (the field rounds to one decimal), and capped at the stock when
+  /// it is over by no more than that rounding.
   double? get _value {
+    final quantity = widget.item.quantity;
+    if (_amount.text == _format(_initial)) return _initial;
     final v = parseAmount(_amount.text);
-    if (v == null || v <= 0 || v > widget.item.quantity + 0.001) return null;
-    return v;
+    if (v == null || v <= 0 || v > quantity + 0.05) return null;
+    return v > quantity ? quantity : v;
   }
 
   @override

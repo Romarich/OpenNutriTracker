@@ -16,6 +16,7 @@ import 'package:opennutritracker/features/recipes/presentation/widgets/ingredien
 import 'package:opennutritracker/features/recipes/presentation/widgets/recipe_nutrition_summary.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
+import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_recipe_stock.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/plan_dialog.dart';
 
 class RecipeDetailArguments {
@@ -167,6 +168,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           ...recipe.ingredients.map(
             (i) => IngredientListItem(ingredient: i),
           ),
+          // Fork-only: each ingredient against the stock and the list.
+          PantryRecipeStock(recipe: recipe),
           const SizedBox(height: Dimens.spacing24),
           SizedBox(
             width: double.infinity,

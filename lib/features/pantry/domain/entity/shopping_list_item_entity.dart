@@ -66,18 +66,29 @@ class ShoppingListItemEntity extends Equatable {
     householdId: householdId,
   );
 
+  /// The recipes whose missing ingredients this line covers. Several ids
+  /// are stored comma-separated in [recipeId], so the row format doesn't
+  /// change.
+  Set<String> get recipeIds => {
+    ...?recipeId?.split(',').where((id) => id.isNotEmpty),
+  };
+
   ShoppingListItemEntity copyWith({
     bool? checked,
+    double? quantity,
+    Set<String>? recipeIds,
     DateTime? updatedAt,
     DateTime? deletedAt,
   }) => ShoppingListItemEntity(
     id: id,
     name: name,
     snapshotMeal: snapshotMeal,
-    quantity: quantity,
+    quantity: quantity ?? this.quantity,
     unit: unit,
     checked: checked ?? this.checked,
-    recipeId: recipeId,
+    recipeId: recipeIds == null
+        ? recipeId
+        : (recipeIds.isEmpty ? null : recipeIds.join(',')),
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt ?? this.deletedAt,

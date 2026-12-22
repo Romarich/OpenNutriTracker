@@ -16,6 +16,7 @@ void main() {
   setUp(() async {
     boxes = await TestPantryBoxes.open(inMemory: true);
     repository = boxes.repository();
+    await repository.seedLocations();
   });
 
   tearDown(() => boxes.dispose());
@@ -69,6 +70,54 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(repository.getShoppingList().single.name, 'Beurre');
+
+    // The ingredient now says it is on the list, and the button is gone.
+    expect(find.text('On the shopping list (20 g)'), findsOneWidget);
+    expect(find.text('Add missing items to the list'), findsNothing);
+    expect(find.textContaining('In stock · Fridge'), findsOneWidget);
+  });
+
+  testWidgets('folds a place and keeps its count', (tester) async {
+    await tester.runAsync(
+      () => repository.saveItems([
+        stock('a', 'Pâtes', 500, locationId: 'cupboard'),
+        stock('b', 'Beurre doux', 250),
+        stock('c', 'Lait', 1000),
+      ]),
+    );
+    await pump(tester);
+
+    expect(find.text('Fridge'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Freezer'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget);
+
+    await tester.tap(find.text('Fridge'));
+    await tester.pumpAndSettle();
+    expect(find.text('Beurre doux'), findsNothing);
+    expect(find.text('2'), findsOneWidget, reason: 'count stays');
+    expect(find.text('Pâtes'), findsOneWidget);
+
+    await tester.tap(find.text('Fridge'));
+    await tester.pumpAndSettle();
+    expect(find.text('Beurre doux'), findsOneWidget);
+  });
+
+  testWidgets('adds a place', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byTooltip('Manage locations'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a location'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Armoire 1');
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Save'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Armoire 1'), findsOneWidget);
+    expect(repository.getLocations().last.name, 'Armoire 1');
   });
 
   testWidgets('shows the plan by day above the suggestions', (tester) async {

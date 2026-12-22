@@ -32,14 +32,18 @@ class PlanStockConsumptionUseCase {
       var need = ingredient.ingredient.convertedAmountG * factor;
       for (final original in ingredient.stock) {
         if (need <= 0) break;
-        // Rows in pieces or portions can't be weighed: the user adjusts
-        // them by hand.
-        if (!original.unit.isMass || emptied.contains(original.id)) continue;
+        // Rows whose weight can't be told are left for the user to adjust.
+        final perUnit = original.gramsPerUnit;
+        if (perUnit == null || perUnit <= 0 || emptied.contains(original.id)) {
+          continue;
+        }
         final row = remaining[original.id] ?? original;
-        final take = row.quantity < need ? row.quantity : need;
-        need -= take;
-        final left = row.quantity - take;
-        if (left < emptyThresholdG) {
+        final haveG = row.quantity * perUnit;
+        final takeG = haveG < need ? haveG : need;
+        need -= takeG;
+        final left = row.quantity - takeG / perUnit;
+        final threshold = row.unit.isMass ? emptyThresholdG : 0.01;
+        if (left < threshold) {
           remaining.remove(row.id);
           emptied.add(row.id);
         } else {

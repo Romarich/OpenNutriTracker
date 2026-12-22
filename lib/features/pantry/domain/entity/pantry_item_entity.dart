@@ -80,10 +80,20 @@ class PantryItemEntity extends Equatable {
   int? daysUntilExpiry(DateTime today) {
     final expiry = expiresOn;
     if (expiry == null) return null;
-    final a = DateTime(today.year, today.month, today.day);
-    final b = DateTime(expiry.year, expiry.month, expiry.day);
+    // UTC dates: local midnights are 23 or 25 hours apart around a daylight
+    // saving change, which would make inDays one short.
+    final a = DateTime.utc(today.year, today.month, today.day);
+    final b = DateTime.utc(expiry.year, expiry.month, expiry.day);
     return b.difference(a).inDays;
   }
+
+  /// Grams one unit of this row weighs: 1 for g and ml, the portion weight
+  /// for a portion, the food's serving for a piece. Null when not known.
+  double? get gramsPerUnit => switch (unit) {
+    PantryUnit.g || PantryUnit.ml => 1,
+    PantryUnit.portion => portionWeightG,
+    PantryUnit.piece => snapshotMeal?.scalableServingQuantity,
+  };
 
   factory PantryItemEntity.fromDBO(PantryItemDBO dbo) => PantryItemEntity(
     id: dbo.id,
@@ -134,6 +144,7 @@ class PantryItemEntity extends Equatable {
     DateTime? expiresOn,
     bool clearExpiresOn = false,
     double? portionWeightG,
+    bool clearPortionWeight = false,
     String? recipeId,
     DateTime? updatedAt,
     DateTime? deletedAt,
@@ -147,7 +158,9 @@ class PantryItemEntity extends Equatable {
     unit: unit ?? this.unit,
     locationId: locationId ?? this.locationId,
     expiresOn: clearExpiresOn ? null : (expiresOn ?? this.expiresOn),
-    portionWeightG: portionWeightG ?? this.portionWeightG,
+    portionWeightG: clearPortionWeight
+        ? null
+        : (portionWeightG ?? this.portionWeightG),
     recipeId: recipeId ?? this.recipeId,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,

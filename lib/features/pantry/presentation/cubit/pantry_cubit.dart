@@ -13,11 +13,11 @@ import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_enti
 import 'package:opennutritracker/features/pantry/domain/entity/recipe_match.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_item_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/storage_location_entity.dart';
-import 'package:opennutritracker/features/pantry/domain/usecase/food_name_matcher.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/match_recipes_usecase.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_freshness.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_shopping_usecase.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_stock_consumption_usecase.dart';
+import 'package:opennutritracker/features/pantry/domain/usecase/shopping_lookup.dart';
 
 /// Writes one food to the user's diary on [day]. Grams (or ml) of [meal].
 typedef PantryIntakeLogger =
@@ -266,8 +266,22 @@ class PantryCubit extends Cubit<PantryState> {
   }
 
   /// A dish cooked from [recipe] and kept for later (#745).
-  PantryItemEntity preparedFromRecipe(RecipeEntity recipe, {int? portions}) {
-    final count = portions ?? recipe.servingsCount ?? 1;
+  ///
+  /// A portion weighs the recipe's weight over its servings, however many
+  /// portions are kept; without servings, the [portions] kept are taken as
+  /// the whole of [batches] times the recipe.
+  PantryItemEntity preparedFromRecipe(
+    RecipeEntity recipe, {
+    int? portions,
+    double batches = 1,
+  }) {
+    final servings = recipe.servingsCount;
+    final count =
+        portions ??
+        (servings == null ? 1 : (servings * batches).round().clamp(1, 1 << 20));
+    final portionWeight = servings != null && servings > 0
+        ? recipe.totalWeightG / servings
+        : (count > 0 ? recipe.totalWeightG * batches / count : null);
     final item = newItem(
       name: recipe.name,
       meal: recipe.toMealEntity(),
@@ -275,7 +289,7 @@ class PantryCubit extends Cubit<PantryState> {
     );
     return item.copyWith(
       quantity: count.toDouble(),
-      portionWeightG: count > 0 ? recipe.totalWeightG / count : null,
+      portionWeightG: portionWeight,
       expiresOn: _repository.now().add(const Duration(days: 3)),
       recipeId: recipe.id,
     );
@@ -321,17 +335,23 @@ class PantryCubit extends Cubit<PantryState> {
 
   /// Takes the recipe's ingredients off the stock and, when
   /// [keepPortions] is set, stores the dish as a prepared item.
+  ///
+  /// When [match] is a scaled recipe, pass the [recipe] as saved and the
+  /// [batches], so the kept portions get the right weight.
   Future<void> cook(
     RecipeMatch match, {
     int? keepPortions,
     String? locationId,
+    RecipeEntity? recipe,
+    double batches = 1,
   }) async {
     await _apply(_plan.forRecipe(match));
     if (keepPortions != null && keepPortions > 0) {
       await _repository.saveItem(
         preparedFromRecipe(
-          match.recipe,
+          recipe ?? match.recipe,
           portions: keepPortions,
+          batches: recipe == null ? 1 : batches,
         ).copyWith(locationId: locationId),
       );
     }
@@ -374,49 +394,89 @@ class PantryCubit extends Cubit<PantryState> {
 
   /// Cooks a planned meal: draws the stock down like [cook] and marks the
   /// meal done, which takes it off the plan.
+  ///
+  /// The stock is matched again as of now: cooking ahead of the planned day
+  /// can use food that would be past its date by then.
   Future<void> cookPlanned(PlannedMealEntity meal, {int? keepPortions}) async {
-    final match = state.planMatches[meal.id];
-    if (match != null) await cook(match, keepPortions: keepPortions);
+    final recipe = state.recipes
+        .where((r) => r.id == meal.recipeId)
+        .firstOrNull;
+    if (recipe != null) {
+      final now = _repository.now();
+      final match = PlanShoppingUseCase.scaledMatch(
+        _match,
+        recipe,
+        meal.batches,
+        _repository.getItems().where((i) => !i.isPrepared && i.quantity > 0),
+        now,
+      );
+      await cook(
+        match,
+        keepPortions: keepPortions,
+        recipe: recipe,
+        batches: meal.batches,
+      );
+    }
     await _repository.savePlanned(meal.copyWith(cookedAt: _repository.now()));
   }
 
-  /// Adds to the shopping list what the planned meals need and the stock
-  /// lacks, skipping what the list already has unchecked. Returns how many
-  /// lines were added.
+  /// Brings the shopping list up to what the planned meals need and the
+  /// stock lacks. Lines already on the list, ticked ones included (they are
+  /// in the trolley), count toward it: an existing line is topped up rather
+  /// than duplicated, and pressing again adds nothing. Returns how many
+  /// lines were added or topped up.
   Future<int> shopForPlan() async {
-    const matcher = FoodNameMatcher();
     final lines = const PlanShoppingUseCase()(
       state.plan,
       {for (final r in state.recipes) r.id: r},
       state.items,
       _repository.now(),
     );
-    final onList = {
-      for (final s in state.shopping)
-        if (!s.checked) matcher.tokens(s.name).join(' '),
-    };
+    final changes = <ShoppingListItemEntity>[];
+    for (final line in lines) {
+      final onList = _linesFor(line.name, food: line.meal);
+      if (line.grams == null) {
+        if (onList.isEmpty) changes.add(_newLine(line.name, line.meal, null));
+        continue;
+      }
+      final listed = onList.fold<double>(0, (s, l) => s + (l.quantity ?? 0));
+      final short = (line.grams! - listed).ceilToDouble();
+      if (short <= 0) continue;
+      final open = onList.where((l) => !l.checked && l.quantity != null);
+      changes.add(
+        open.isEmpty
+            ? _newLine(line.name, line.meal, short)
+            : open.first.copyWith(quantity: open.first.quantity! + short),
+      );
+    }
+    await _repository.saveShoppingItems(changes);
+    return changes.length;
+  }
+
+  /// The list lines for the same food as [name].
+  List<ShoppingListItemEntity> _linesFor(String name, {MealEntity? food}) =>
+      const ShoppingLookup().linesFor(name, state.shopping, food: food);
+
+  ShoppingListItemEntity _newLine(
+    String name,
+    MealEntity meal,
+    double? grams, {
+    String? recipeId,
+  }) {
     final now = _repository.now();
-    final toAdd = [
-      for (final line in lines)
-        if (!onList.contains(matcher.tokens(line.name).join(' ')))
-          ShoppingListItemEntity(
-            id: IdGenerator.getUniqueID(),
-            name: line.name,
-            snapshotMeal: line.meal,
-            quantity: line.grams?.ceilToDouble(),
-            unit:
-                MealEntity.liquidUnits.contains(
-                  line.meal.mealUnit?.toLowerCase(),
-                )
-                ? PantryUnit.ml
-                : PantryUnit.g,
-            checked: false,
-            createdAt: now,
-            updatedAt: now,
-          ),
-    ];
-    await _repository.saveShoppingItems(toAdd);
-    return toAdd.length;
+    return ShoppingListItemEntity(
+      id: IdGenerator.getUniqueID(),
+      name: name,
+      snapshotMeal: meal,
+      quantity: grams,
+      unit: MealEntity.liquidUnits.contains(meal.mealUnit?.toLowerCase())
+          ? PantryUnit.ml
+          : PantryUnit.g,
+      checked: false,
+      recipeId: recipeId,
+      createdAt: now,
+      updatedAt: now,
+    );
   }
 
   Future<void> _apply(StockChange change) =>
@@ -424,37 +484,39 @@ class PantryCubit extends Cubit<PantryState> {
 
   // --- Shopping list -------------------------------------------------------
 
+  /// Puts what [match] lacks on the shopping list. A food already listed
+  /// for another reason is topped up by what this recipe lacks; one already
+  /// listed for this recipe is left alone, so pressing twice adds nothing.
+  /// Returns how many lines were added or topped up.
   Future<int> addMissingToShopping(RecipeMatch match) async {
-    final now = _repository.now();
-    final existing = state.shopping
-        .where((s) => !s.checked)
-        .map((s) => s.name.toLowerCase())
-        .toSet();
-    final lines = <ShoppingListItemEntity>[];
+    final recipeId = match.recipe.id;
+    final changes = <ShoppingListItemEntity>[];
     for (final missing in match.missing) {
       final meal = missing.ingredient.snapshotMeal;
-      final name = meal.name ?? '';
-      if (name.isEmpty || existing.contains(name.toLowerCase())) continue;
-      lines.add(
-        ShoppingListItemEntity(
-          id: IdGenerator.getUniqueID(),
-          name: name,
-          snapshotMeal: meal,
-          quantity: missing.missingG > 0
-              ? missing.missingG.ceilToDouble()
-              : null,
-          unit: MealEntity.liquidUnits.contains(meal.mealUnit?.toLowerCase())
-              ? PantryUnit.ml
-              : PantryUnit.g,
-          checked: false,
-          recipeId: match.recipe.id,
-          createdAt: now,
-          updatedAt: now,
+      final name = (meal.name ?? '').trim();
+      if (name.isEmpty) continue;
+      final onList = _linesFor(name, food: meal);
+      if (onList.any((l) => l.recipeIds.contains(recipeId))) continue;
+      final grams = missing.missingG > 0
+          ? missing.missingG.ceilToDouble()
+          : null;
+      final open = onList.where((l) => !l.checked);
+      if (open.isEmpty) {
+        changes.add(_newLine(name, meal, grams, recipeId: recipeId));
+        continue;
+      }
+      final line = open.first;
+      changes.add(
+        line.copyWith(
+          quantity: line.quantity == null || grams == null
+              ? null
+              : line.quantity! + grams,
+          recipeIds: {...line.recipeIds, recipeId},
         ),
       );
     }
-    await _repository.saveShoppingItems(lines);
-    return lines.length;
+    await _repository.saveShoppingItems(changes);
+    return changes.length;
   }
 
   Future<void> addShoppingText(String text) async {
