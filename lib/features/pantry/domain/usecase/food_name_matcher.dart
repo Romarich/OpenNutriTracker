@@ -54,6 +54,16 @@ class FoodNameMatcher {
   /// Words that join a food to what qualifies it ("lait *de* coco").
   static const _linkWords = {'de', 'du', 'des', 'd'};
 
+  /// Complements that say where a food comes from rather than what it is:
+  /// "Farine de blé" is still flour, "Œufs de poules élevées en plein air"
+  /// still eggs. Singular forms, as [tokens] gives them.
+  static const _neutralComplements = {
+    'ble', 'froment', 'canne', 'baratte', 'ferme', 'campagne', 'pays', //
+    'saison', 'qualite', 'france', 'belgique', 'vache', 'chevre', 'brebi', //
+    'poule', 'eleve', 'elevee', 'plein', 'air', 'sol', 'cage', 'bio', //
+    'montagne', 'terroir', 'production', 'locale', 'local', //
+  };
+
   /// The tokens before the first link word ("lait" in "lait de coco"), and
   /// those after it.
   (Set<String>, Set<String>) _headAndComplement(String? name) {
@@ -99,7 +109,8 @@ class FoodNameMatcher {
     final (head, complement) = _headAndComplement(
       aIsSmaller ? ingredient.name : stockedName,
     );
-    if (complement.isNotEmpty && head.containsAll(smaller)) return 0;
+    final telling = complement.difference(_neutralComplements);
+    if (telling.isNotEmpty && head.containsAll(smaller)) return 0;
     return 1;
   }
 }

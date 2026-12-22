@@ -490,33 +490,48 @@ class PantryCubit extends Cubit<PantryState> {
   /// Returns how many lines were added or topped up.
   Future<int> addMissingToShopping(RecipeMatch match) async {
     final recipeId = match.recipe.id;
-    final changes = <ShoppingListItemEntity>[];
+    // The list as this call changes it, so an ingredient listed twice in
+    // the recipe tops up the line the first one wrote.
+    final working = {for (final l in state.shopping) l.id: l};
+    final changed = <String>{};
     for (final missing in match.missing) {
       final meal = missing.ingredient.snapshotMeal;
       final name = (meal.name ?? '').trim();
       if (name.isEmpty) continue;
-      final onList = _linesFor(name, food: meal);
-      if (onList.any((l) => l.recipeIds.contains(recipeId))) continue;
+      final onList = const ShoppingLookup().linesFor(
+        name,
+        working.values,
+        food: meal,
+      );
+      // Already listed for this recipe by an earlier press.
+      if (onList.any(
+        (l) => !changed.contains(l.id) && l.recipeIds.contains(recipeId),
+      )) {
+        continue;
+      }
       final grams = missing.missingG > 0
           ? missing.missingG.ceilToDouble()
           : null;
       final open = onList.where((l) => !l.checked);
+      final ShoppingListItemEntity line;
       if (open.isEmpty) {
-        changes.add(_newLine(name, meal, grams, recipeId: recipeId));
-        continue;
-      }
-      final line = open.first;
-      changes.add(
-        line.copyWith(
-          quantity: line.quantity == null || grams == null
+        line = _newLine(name, meal, grams, recipeId: recipeId);
+      } else {
+        final current = open.first;
+        line = current.copyWith(
+          quantity: current.quantity == null || grams == null
               ? null
-              : line.quantity! + grams,
-          recipeIds: {...line.recipeIds, recipeId},
-        ),
-      );
+              : current.quantity! + grams,
+          recipeIds: {...current.recipeIds, recipeId},
+        );
+      }
+      working[line.id] = line;
+      changed.add(line.id);
     }
-    await _repository.saveShoppingItems(changes);
-    return changes.length;
+    await _repository.saveShoppingItems([
+      for (final id in changed) working[id]!,
+    ]);
+    return changed.length;
   }
 
   Future<void> addShoppingText(String text) async {
