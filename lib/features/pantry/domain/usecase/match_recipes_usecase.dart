@@ -40,7 +40,7 @@ class MatchRecipesUseCase {
   }
 
   /// Scores [recipe] against [stock]. Food past its date on [today] does
-  /// not count. Each ingredient draws on what the ones before it left, so
+  /// not count as available. Each ingredient draws on what the ones before it left, so
   /// two ingredients can't both count the same pack.
   RecipeMatch matchRecipe(
     RecipeEntity recipe,
@@ -48,7 +48,11 @@ class MatchRecipesUseCase {
     DateTime today,
   ) {
     const freshness = PlanFreshness();
-    final usable = stock.where((s) => !freshness.expiredBy(s, today)).toList();
+    final usable = <PantryItemEntity>[];
+    final expired = <PantryItemEntity>[];
+    for (final row in stock) {
+      (freshness.expiredBy(row, today) ? expired : usable).add(row);
+    }
     // Grams each weighable row still has for the ingredients to come.
     final leftG = <String, double>{};
     int? soonest;
@@ -70,7 +74,9 @@ class MatchRecipesUseCase {
         IngredientMatch(
           ingredient: ingredient,
           availability: availability.value,
-          stock: rows,
+          // Food past its date doesn't count as available, but cooking
+          // anyway uses it last, so the stock still goes down.
+          stock: [...rows, ...rowsFor(ingredient.snapshotMeal, expired)],
           missingG: availability.missingG,
         ),
       );

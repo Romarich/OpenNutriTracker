@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -130,6 +131,42 @@ class RecipeSyncSource extends SyncSource implements PhotoStore {
     for (final i in data['ingredients'] as List)
       '${i['snapshotMeal']['name']}|${i['amount']}|${i['unit']}',
   ].join('\n');
+
+  /// Remembers the recipes as they are, and returns what puts back those
+  /// that an older version replaced in the meantime. The app's import
+  /// overwrites recipes whatever their age, which would undo the other
+  /// phones' edits too.
+  Future<Future<void> Function()> guardAgainstOlderVersions() async {
+    final before = [
+      for (final recipe in _recipes.getAllRecipes())
+        (
+          recipe: recipe,
+          photo: recipe.imagePath == null
+              ? null
+              : await _readIfPresent(await _file(recipe.imagePath!)),
+        ),
+    ];
+    return () async {
+      for (final (:recipe, :photo) in before) {
+        final now = _recipes.getRecipeById(recipe.id);
+        if (now == null || !now.updatedAt.isBefore(recipe.updatedAt)) continue;
+        if (photo != null) {
+          await (await _file(
+            recipe.imagePath!,
+          )).writeAsBytes(photo, flush: true);
+        }
+        // A copy: Hive won't take back an object it has replaced.
+        await _recipes.saveRecipe(
+          RecipeDBO.fromJson(
+            jsonDecode(jsonEncode(recipe.toJson())) as Map<String, dynamic>,
+          ),
+        );
+      }
+    };
+  }
+
+  static Future<Uint8List?> _readIfPresent(File file) async =>
+      await file.exists() ? file.readAsBytes() : null;
 
   // --- Photos --------------------------------------------------------------
 

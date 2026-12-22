@@ -117,11 +117,15 @@ class SyncedRow {
   /// alone: it must neither show up nor count as deleted here.
   final bool unreadable;
 
+  /// When this phone learned that the row was deleted, by its own clock.
+  final DateTime? deletedAt;
+
   const SyncedRow({
     required this.data,
     required this.rev,
     this.pending,
     this.unreadable = false,
+    this.deletedAt,
   });
 
   factory SyncedRow.fromJson(Map<String, dynamic> json) {
@@ -136,6 +140,7 @@ class SyncedRow {
               pending['data'] as RowData?,
             ),
       unreadable: json['unreadable'] as bool? ?? false,
+      deletedAt: DateTime.tryParse('${json['deletedAt']}'),
     );
   }
 
@@ -145,6 +150,7 @@ class SyncedRow {
     if (pending != null)
       'pending': {'write': pending!.write, 'data': pending!.data},
     if (unreadable) 'unreadable': true,
+    if (deletedAt != null) 'deletedAt': deletedAt!.toIso8601String(),
   };
 }
 

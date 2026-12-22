@@ -31,6 +31,7 @@ class HouseholdSyncController extends ChangeNotifier {
   bool _foreground = true;
   bool _changedHere = true;
   bool _disposed = false;
+  bool _paused = false;
   int _failures = 0;
 
   HouseholdSyncController({
@@ -78,7 +79,7 @@ class HouseholdSyncController extends ChangeNotifier {
 
   void _onLocalWrite() {
     _changedHere = true;
-    if (isConnected && _running == null && _failures == 0) {
+    if (isConnected && !_paused && _running == null && _failures == 0) {
       _schedule(_afterChange);
     }
   }
@@ -90,7 +91,24 @@ class HouseholdSyncController extends ChangeNotifier {
   }
 
   /// Never throws: the outcome is in [failure] and [massDeletion].
-  Future<void> syncNow() => _running ?? _run();
+  Future<void> syncNow() async {
+    if (!_paused) await (_running ?? _run());
+  }
+
+  /// Runs [action] with no sync in the middle of it, then syncs what it
+  /// changed.
+  Future<T> whilePaused<T>(Future<T> Function() action) async {
+    _paused = true;
+    _timer?.cancel();
+    try {
+      await _running;
+      return await action();
+    } finally {
+      _paused = false;
+      _changedHere = true;
+      if (isConnected) unawaited(syncNow());
+    }
+  }
 
   Future<void> _run({bool allowMassDeletion = false}) {
     final run = _running = _sync(allowMassDeletion: allowMassDeletion)

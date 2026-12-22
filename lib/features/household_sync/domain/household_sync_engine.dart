@@ -94,11 +94,9 @@ class HouseholdSyncEngine {
       }
       await _applyResults(changes, response.results);
       for (final row in response.rows) {
-        if (await _receive(row, joining: !progress.caughtUp)) {
-          received.add(row.kind);
-          // What was merged may have to go back to the server.
-          lookForChanges = true;
-        }
+        final outcome = await _receive(row, joining: !progress.caughtUp);
+        if (outcome.changedHere) received.add(row.kind);
+        if (outcome.toSendBack) lookForChanges = true;
       }
       if (!progress.caughtUp && !response.more) lookForChanges = true;
       await _state.saveProgress(
@@ -191,6 +189,10 @@ class HouseholdSyncEngine {
         if (row.unreadable) continue;
         final base = _normalizedAgreed(source, row);
         if (sameRow(local, base)) continue;
+        if (local != null && _cameBackFromABackup(source, row, local)) {
+          if (save) await source.remove(id);
+          continue;
+        }
         change(id, row, local == null ? null : _outgoing(row, base, local));
       }
 
@@ -228,6 +230,16 @@ class HouseholdSyncEngine {
     return batch;
   }
 
+  /// A row the household deleted, here again in a version older than the
+  /// deletion: a backup was imported. Food eaten since must not reappear on
+  /// every phone. A recipe may: getting one back is what a backup is for.
+  bool _cameBackFromABackup(SyncSource source, SyncedRow row, RowData local) {
+    final deletedAt = row.deletedAt;
+    if (deletedAt == null || source.policy.editBeatsDelete) return false;
+    final savedAt = DateTime.tryParse('${local['updatedAt']}');
+    return savedAt == null || !savedAt.isAfter(deletedAt);
+  }
+
   /// The agreed row with this phone's changes on top, so that a field only
   /// a newer app version knows survives an edit made here.
   RowData _outgoing(SyncedRow row, RowData? base, RowData local) => {
@@ -248,7 +260,11 @@ class HouseholdSyncEngine {
   ) => _state.saveRows({
     for (final (i, result) in results.indexed)
       (result.kind, result.id): result.accepted
-          ? SyncedRow(data: sent[i].data, rev: result.rev)
+          ? SyncedRow(
+              data: sent[i].data,
+              rev: result.rev,
+              deletedAt: sent[i].data == null ? DateTime.now() : null,
+            )
           : SyncedRow(
               data: _state.row(result.kind, result.id)?.data,
               rev: sent[i].baseRev,
@@ -272,14 +288,20 @@ class HouseholdSyncEngine {
 
   // --- Receiving -----------------------------------------------------------
 
-  /// Merges one row of the server into this phone. Returns whether the
-  /// phone's own row changed.
-  Future<bool> _receive(RemoteRow remote, {required bool joining}) async {
+  static const _nothingDone = (changedHere: false, toSendBack: false);
+
+  /// Merges one row of the server into this phone. Tells whether the
+  /// phone's own row changed, and whether the result differs from what the
+  /// server has.
+  Future<({bool changedHere, bool toSendBack})> _receive(
+    RemoteRow remote, {
+    required bool joining,
+  }) async {
     final (:kind, :id, :data, :rev) = remote;
     final source = _sources[kind];
-    if (source == null) return false;
+    if (source == null) return _nothingDone;
     final agreed = _state.row(kind, id);
-    if (agreed != null && agreed.rev >= rev) return false;
+    if (agreed != null && agreed.rev >= rev) return _nothingDone;
 
     var incoming = data;
     final RowData? theirs;
@@ -292,7 +314,7 @@ class HouseholdSyncEngine {
         id,
         SyncedRow(data: incoming, rev: rev, unreadable: true),
       );
-      return false;
+      return _nothingDone;
     }
     if (incoming != null && !await _receivePhoto(incoming)) {
       incoming = {...incoming, 'photo': null};
@@ -317,8 +339,16 @@ class HouseholdSyncEngine {
     if (changed) {
       merged == null ? await source.remove(id) : await source.write(id, merged);
     }
-    await _state.saveRow(kind, id, SyncedRow(data: incoming, rev: rev));
-    return changed;
+    await _state.saveRow(
+      kind,
+      id,
+      SyncedRow(
+        data: incoming,
+        rev: rev,
+        deletedAt: incoming == null ? DateTime.now() : null,
+      ),
+    );
+    return (changedHere: changed, toSendBack: !sameRow(merged, theirs));
   }
 
   RowData? _firstMerge(

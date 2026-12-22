@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
+import 'package:opennutritracker/features/household_sync/household_sync_module.dart';
 import 'package:opennutritracker/features/settings/domain/export_import_failure.dart';
 import 'package:opennutritracker/features/settings/domain/usecase/download_sample_csv_usecase.dart';
 import 'package:opennutritracker/features/settings/domain/usecase/download_sample_json_usecase.dart';
@@ -86,18 +87,21 @@ class ExportImportBloc extends Bloc<ExportImportEvent, ExportImportState> {
       try {
         emit(ExportImportLoadingState());
 
-        final result = event.format == ExportFormat.csv
-            ? await _importDataUsecase.importDataCsv()
-            : await _importDataUsecase.importData(
-                userActivityJsonFileName,
-                userIntakeJsonFileName,
-                trackedDayJsonFileName,
-                recipeJsonFileName,
-                weightLogJsonFileName,
-                customActivityTemplateJsonFileName,
-                goalSettingsJsonFileName: goalSettingsJsonFileName,
-                favouriteJsonFileName: favouriteJsonFileName,
-              );
+        // Fork-only wrapper: see HouseholdSyncModule.whileImporting.
+        final result = await HouseholdSyncModule.whileImporting(
+          () => event.format == ExportFormat.csv
+              ? _importDataUsecase.importDataCsv()
+              : _importDataUsecase.importData(
+                  userActivityJsonFileName,
+                  userIntakeJsonFileName,
+                  trackedDayJsonFileName,
+                  recipeJsonFileName,
+                  weightLogJsonFileName,
+                  customActivityTemplateJsonFileName,
+                  goalSettingsJsonFileName: goalSettingsJsonFileName,
+                  favouriteJsonFileName: favouriteJsonFileName,
+                ),
+        );
         if (result) {
           await _syncTodayGoals();
           emit(ExportImportSuccess());

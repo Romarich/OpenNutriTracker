@@ -29,6 +29,8 @@ import 'package:opennutritracker/features/recipes/presentation/bloc/recipes_bloc
 class HouseholdSyncModule {
   static final _log = Logger('HouseholdSyncModule');
   static Future<HouseholdSyncController>? _controller;
+  static HouseholdSyncController? _opened;
+  static RecipeSyncSource? _recipes;
   static AppLifecycleListener? _lifecycle;
 
   static Future<HouseholdSyncController> controller() =>
@@ -52,6 +54,32 @@ class HouseholdSyncModule {
       _log.severe('Household sync could not start', e, stackTrace);
     }
   }
+
+  /// Wraps the import of a backup. While the stock is shared, a recipe
+  /// changed since the backup keeps its current version, and nothing is
+  /// sent until the import is complete.
+  static Future<T> whileImporting<T>(Future<T> Function() import) async {
+    final controller = _opened;
+    final recipes = _recipes;
+    if (controller == null || recipes == null || !controller.isConnected) {
+      return import();
+    }
+    return importInto(controller, recipes, import);
+  }
+
+  @visibleForTesting
+  static Future<T> importInto<T>(
+    HouseholdSyncController controller,
+    RecipeSyncSource recipes,
+    Future<T> Function() import,
+  ) => controller.whilePaused(() async {
+    final putBackNewer = await recipes.guardAgainstOlderVersions();
+    try {
+      return await import();
+    } finally {
+      await putBackNewer();
+    }
+  });
 
   static Future<HouseholdSyncController> _open() async {
     final db = locator<HiveDBProvider>();
@@ -104,6 +132,8 @@ class HouseholdSyncModule {
         }
       },
     );
+    _opened = controller;
+    _recipes = recipes;
     _lifecycle?.dispose();
     _lifecycle = AppLifecycleListener(
       onResume: () => controller.setForeground(true),

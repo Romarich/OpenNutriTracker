@@ -73,6 +73,19 @@ aliment saisi des deux côtés apparaît en double, à supprimer à la main.
 - Si beaucoup d'éléments disparaissent d'un coup d'un téléphone, l'appli
   demande confirmation avant de les supprimer chez l'autre.
 
+## Avec la sauvegarde de l'appli
+
+Importer une sauvegarde sur un téléphone qui partage est sans risque pour les
+autres :
+
+- un aliment mangé, une course faite ou un repas retiré depuis la sauvegarde ne
+  revient pas, même sur un téléphone neuf ;
+- une recette modifiée depuis garde sa version actuelle ;
+- une recette supprimée depuis revient, sur tous les téléphones.
+
+Le partage lui-même n'est pas dans la sauvegarde : sur un téléphone neuf, il
+faut une nouvelle invitation.
+
 ## Depuis l'extérieur de la maison
 
 Par défaut le serveur n'est joignable que sur le réseau de la maison. Au
@@ -127,7 +140,8 @@ par quelqu'un déjà connecté au wifi.
   téléphones ne sert qu'à départager deux changements du même champ.
 - Partager une nouvelle sorte de donnée revient à écrire un `SyncSource` et à
   l'ajouter dans `HouseholdSyncModule`. Le serveur ne change pas.
-- Lignes ajoutées hors du module : l'appel dans `lib/main.dart`, l'icône dans
+- Lignes ajoutées hors du module : l'appel dans `lib/main.dart`, celui qui
+  entoure l'import de sauvegarde dans `export_import_bloc.dart`, l'icône dans
   `pantry_screen.dart`, et `crypto` dans `pubspec.yaml` (déjà présent comme
   dépendance indirecte).
 

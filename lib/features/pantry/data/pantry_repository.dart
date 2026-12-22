@@ -222,4 +222,38 @@ class PantryRepository {
     }
     await _locationBox.putAll(winners);
   }
+
+  // --- Backup --------------------------------------------------------------
+
+  /// Every stored row, tombstones included, so a restore elsewhere also
+  /// learns what was used up.
+  List<PantryItemDBO> allItemRows() => _itemBox.values.toList();
+  List<ShoppingListItemDBO> allShoppingRows() => _shoppingBox.values.toList();
+  List<PlannedMealDBO> allPlanRows() => _planBox.values.toList();
+  List<StorageLocationDBO> allLocationRows() => _locationBox.values.toList();
+
+  /// [mergeRemoteItems] for the shopping list.
+  Future<void> mergeRemoteShopping(Iterable<ShoppingListItemDBO> remote) =>
+      _mergeNewest(_shoppingBox, remote, (r) => r.id, (r) => r.updatedAt);
+
+  /// [mergeRemoteItems] for the meal plan.
+  Future<void> mergeRemotePlan(Iterable<PlannedMealDBO> remote) =>
+      _mergeNewest(_planBox, remote, (r) => r.id, (r) => r.updatedAt);
+
+  static Future<void> _mergeNewest<T>(
+    Box<T> box,
+    Iterable<T> remote,
+    String Function(T) idOf,
+    DateTime Function(T) updatedAtOf,
+  ) async {
+    final winners = <String, T>{};
+    for (final row in remote) {
+      final id = idOf(row);
+      final local = winners[id] ?? box.get(id);
+      if (local == null || updatedAtOf(row).isAfter(updatedAtOf(local))) {
+        winners[id] = row;
+      }
+    }
+    await box.putAll(winners);
+  }
 }

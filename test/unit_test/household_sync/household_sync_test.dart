@@ -2,10 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:opennutritracker/core/utils/user_image_storage.dart';
 import 'package:opennutritracker/features/household_sync/data/household_api.dart';
+import 'package:opennutritracker/features/household_sync/household_sync_module.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_backup.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_item_entity.dart';
@@ -345,6 +348,130 @@ void _scenarios(
       await a.controller.leave();
       expect(a.controller.isConnected, isFalse);
       expect(a.pantry.getItem('rice'), isNotNull);
+    });
+
+    group('importing a backup while sharing', () {
+      Future<PantryBackupData> backup(TestPhone phone) async {
+        final archive = Archive();
+        await PantryBackup(
+          openRepository: () async => phone.pantry,
+        ).addTo(archive);
+        final file = archive.findFile(PantryBackup.fileName)!;
+        return PantryBackup.parse(utf8.decode(file.content as List<int>))!;
+      }
+
+      Future<void> import(
+        TestPhone phone,
+        PantryBackupData data, [
+        Future<void> Function()? recipes,
+      ]) => HouseholdSyncModule.importInto(
+        phone.controller,
+        phone.recipeSource,
+        () async {
+          await recipes?.call();
+          await PantryBackup(
+            openRepository: () async => phone.pantry,
+          ).restore(data);
+        },
+      );
+
+      test('an old one brings nothing eaten back', () async {
+        await a.pantry.saveItem(stock('rice', 'Riz', 500));
+        await a.pantry.saveItem(stock('milk', 'Lait', 1000));
+        final old = await backup(a);
+        await a.join(await server.firstInvite());
+        await a.pantry.deleteItem('rice');
+        await a.pantry.saveItem(
+          a.pantry.getItem('milk')!.copyWith(quantity: 200),
+        );
+        await a.sync();
+
+        // On the phone it came from, and on a new phone that never had
+        // the deleted row.
+        await b.join(await a.controller.invite());
+        for (final phone in [a, b]) {
+          await import(phone, old);
+          await settle();
+          expect(a.pantry.getItem('rice'), isNull);
+          expect(a.pantry.getItem('milk')!.quantity, 200);
+        }
+      });
+
+      test('food only the backup knows is shared', () async {
+        await b.pantry.saveItem(stock('jam', 'Confiture', 1));
+        final other = await backup(b);
+        await b.pantry.deleteItem('jam');
+        await pair();
+        await import(a, other);
+        await settle();
+        expect(b.pantry.getItem('jam'), isNull, reason: 'deleted here since');
+        await import(
+          a,
+          PantryBackupData(
+            const [],
+            [stock('honey', 'Miel', 1).toDBO()],
+            const [],
+            const [],
+          ),
+        );
+        await settle();
+        expect(b.pantry.getItem('honey'), isNotNull);
+      });
+
+      test('recipes edited since stay, deleted ones come back', () async {
+        final photo = File('${a.directory.path}/r-Tarte.webp');
+        await photo.writeAsBytes(photoBytes(3));
+        final old = recipe('Tarte', {food('Pommes'): 600}).copyWith(
+          imagePath: UserImageStorage.relativePathFor(
+            UserImageKind.recipe,
+            'r-Tarte',
+          ),
+        );
+        final gone = recipe('Soupe', {food('Eau'): 600});
+        await a.saveRecipe(old);
+        await a.saveRecipe(gone);
+        await pair();
+        final empty = await backup(a);
+        await photo.writeAsBytes(photoBytes(7));
+        await a.saveRecipe(
+          old.copyWith(name: 'Tarte fine', updatedAt: DateTime(2026, 6, 1)),
+        );
+        await b.recipes.deleteRecipe('r-Soupe');
+        await settle();
+        await settle();
+
+        await import(a, empty, () async {
+          await a.saveRecipe(old);
+          await a.saveRecipe(gone);
+          await photo.writeAsBytes(photoBytes(3));
+        });
+        await settle();
+        expect(b.recipe('r-Tarte')!.name, 'Tarte fine');
+        expect(
+          File(
+            '${b.directory.path}/'
+            '${b.recipe('r-Tarte')!.imagePath!.split('/').last}',
+          ).readAsBytesSync(),
+          photoBytes(7),
+        );
+        expect(b.recipe('r-Soupe'), isNotNull);
+      });
+
+      test('nothing is sent halfway through', () async {
+        await pair();
+        await HouseholdSyncModule.importInto(
+          a.controller,
+          a.recipeSource,
+          () async {
+            await a.pantry.saveItem(stock('rice', 'Riz', 500));
+            await a.controller.syncNow();
+            await b.sync();
+            expect(b.pantry.getItem('rice'), isNull);
+          },
+        );
+        await settle();
+        expect(b.pantry.getItem('rice'), isNotNull);
+      });
     });
 
     test('restarting the app changes nothing', () async {

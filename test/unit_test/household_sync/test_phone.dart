@@ -37,6 +37,7 @@ class TestPhone {
   final HouseholdSyncController controller;
   final HouseholdSyncEngine engine;
   final FlakyClient network;
+  final RecipeSyncSource recipeSource;
 
   /// This phone's clock.
   Duration clockOffset;
@@ -53,6 +54,7 @@ class TestPhone {
     this.controller,
     this.engine,
     this.network,
+    this.recipeSource,
     this.clockOffset,
   );
 
@@ -134,6 +136,7 @@ class TestPhone {
       ),
       engine,
       network,
+      recipeSource,
       Duration.zero,
     );
   }

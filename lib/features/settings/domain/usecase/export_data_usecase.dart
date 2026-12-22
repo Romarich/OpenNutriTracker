@@ -22,6 +22,7 @@ import 'package:opennutritracker/core/utils/csv_data_exporter.dart';
 import 'package:opennutritracker/core/utils/export_write_verifier.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/utils/user_image_storage.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_backup.dart';
 import 'package:opennutritracker/features/settings/domain/export_import_failure.dart';
 import 'package:opennutritracker/features/settings/domain/goal_settings_backup.dart';
 import 'package:opennutritracker/features/settings/domain/tracked_day_boundary_record.dart';
@@ -42,6 +43,10 @@ class ExportDataUsecase {
   final ConfigRepository _configRepository;
   final FavouriteMealRepository _favouriteMealRepository;
 
+  /// Fork-only: the stock, shopping list and meal plan. Null only in tests
+  /// that do not look at them.
+  final PantryBackup? _pantryBackup;
+
   ExportDataUsecase(
     this._userActivityRepository,
     this._intakeRepository,
@@ -51,8 +56,9 @@ class ExportDataUsecase {
     this._weightLogRepository,
     this._customActivityTemplateRepository,
     this._configRepository,
-    this._favouriteMealRepository,
-  );
+    this._favouriteMealRepository, {
+    PantryBackup? pantryBackup,
+  }) : _pantryBackup = pantryBackup;
 
   /// Exports user activity, intake, tracked day, recipe, weight-log, Custom
   /// activity template and favourites data, plus the profile's goal
@@ -323,6 +329,11 @@ class ExportDataUsecase {
         );
       }
     });
+
+    if (format == ExportFormat.json) {
+      final pantryImages = await _pantryBackup?.addTo(archive) ?? const [];
+      imagePaths.addAll(pantryImages.where((p) => !imagePaths.contains(p)));
+    }
 
     for (final path in imagePaths) {
       await _addUserImage(archive, path);

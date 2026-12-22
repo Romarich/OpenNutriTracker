@@ -23,6 +23,7 @@ import 'package:opennutritracker/core/utils/extensions.dart';
 import 'package:opennutritracker/core/utils/off_micronutrient_repair.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/utils/user_image_storage.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_backup.dart';
 import 'package:opennutritracker/features/settings/domain/export_import_failure.dart';
 import 'package:opennutritracker/features/settings/domain/goal_settings_backup.dart';
 import 'package:opennutritracker/features/settings/domain/tracked_day_boundary_record.dart';
@@ -63,6 +64,10 @@ class ImportDataUsecase {
   /// Null only in tests that do not look at the rows' keys.
   final RestoreTrackedDays? _restoreTrackedDays;
 
+  /// Fork-only: the stock, shopping list and meal plan. Null only in tests
+  /// that do not look at them.
+  final PantryBackup? _pantryBackup;
+
   ImportDataUsecase(
     this._userActivityRepository,
     this._intakeRepository,
@@ -74,8 +79,10 @@ class ImportDataUsecase {
     this._favouriteMealRepository, {
     PickImportFile pickFile = _pickAnyFile,
     RestoreTrackedDays? restoreTrackedDays,
+    PantryBackup? pantryBackup,
   }) : _pickFile = pickFile,
-       _restoreTrackedDays = restoreTrackedDays;
+       _restoreTrackedDays = restoreTrackedDays,
+       _pantryBackup = pantryBackup;
 
   /// Imports user activity, intake, tracked day, and (optionally) recipe,
   /// weight log, Custom activity template, goal settings and favourites
@@ -173,6 +180,18 @@ class ImportDataUsecase {
       TrackedDayBoundaryRecord.fromJson,
     );
 
+    // Fork-only, absent from zips written upstream or before it existed.
+    final pantryFile = archive.findFile(PantryBackup.fileName);
+    final pantryData = pantryFile == null
+        ? null
+        : ExportImportFailure.guardSync(
+            ExportImportFailureReason.unreadableOrWrongFormat,
+            'Could not parse ${pantryFile.name}',
+            () => PantryBackup.parse(
+              utf8.decode(pantryFile.content as List<int>),
+            ),
+          );
+
     final imported = await withTrackedDayLockOnProfile(() async {
       await _writeEntriesAndRows(
         userActivityDBOs,
@@ -205,6 +224,8 @@ class ImportDataUsecase {
           dailyWaterGoalMl: goalSettings.dailyWaterGoalMl,
         );
       }
+
+      if (pantryData != null) await _pantryBackup?.restore(pantryData);
 
       final recipeDir = await UserImageStorage.ensureDirectory(
         UserImageKind.recipe,
