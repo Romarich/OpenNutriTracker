@@ -142,7 +142,7 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Fridge'));
+    await tester.tap(find.text('Stock'));
     await tester.pumpAndSettle();
 
     expect(find.text('Lasagnes'), findsOneWidget);

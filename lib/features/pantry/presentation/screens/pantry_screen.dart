@@ -8,12 +8,15 @@ import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_view_prefs.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_item_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/storage_location_entity.dart';
 import 'package:opennutritracker/features/pantry/pantry_module.dart';
 import 'package:opennutritracker/features/pantry/presentation/cubit/pantry_cubit.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_intake_logger.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
+import 'package:opennutritracker/features/pantry/presentation/screens/pantry_locations_screen.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_cook_tab.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_item_dialog.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_labels.dart';
@@ -43,15 +46,21 @@ class PantryScreen extends StatefulWidget {
 }
 
 class _PantryScreenState extends State<PantryScreen> {
-  late final Future<PantryRepository> _repository =
-      (widget.openRepository ?? PantryModule.repository)();
+  late final Future<(PantryRepository, PantryViewPrefs)> _open = () async {
+    final repository =
+        await (widget.openRepository ?? PantryModule.repository)();
+    final prefs = widget.openRepository == null
+        ? await PantryModule.viewPrefs()
+        : PantryViewPrefs.inMemory();
+    return (repository, prefs);
+  }();
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<PantryRepository>(
-      future: _repository,
+    return FutureBuilder<(PantryRepository, PantryViewPrefs)>(
+      future: _open,
       builder: (context, snapshot) {
-        final repository = snapshot.data;
+        final (repository, prefs) = snapshot.data ?? (null, null);
         if (repository == null) {
           return Scaffold(
             appBar: AppBar(title: Text(PantryStrings.of(context).title)),
@@ -68,6 +77,7 @@ class _PantryScreenState extends State<PantryScreen> {
         return BlocProvider(
           create: (ctx) => PantryCubit(
             repository,
+            viewPrefs: prefs,
             recipeChanges: widget.loadRecipes == null
                 ? locator<RecipeDataSource>().watch()
                 : null,
@@ -98,6 +108,18 @@ class _PantryView extends StatelessWidget {
         builder: (context) => Scaffold(
           appBar: AppBar(
             title: Text(s.title),
+            actions: [
+              Semantics(
+                identifier: 'pantry-manage-places',
+                child: IconButton(
+                  tooltip: s.managePlaces,
+                  icon: const Icon(Icons.shelves),
+                  onPressed: () => Navigator.of(context).push(
+                    PantryLocationsScreen.route(context.read<PantryCubit>()),
+                  ),
+                ),
+              ),
+            ],
             bottom: TabBar(
               tabs: [
                 Semantics(
@@ -195,7 +217,11 @@ class _PantryView extends StatelessWidget {
         draft = cubit.newItem(name: '');
     }
     if (!context.mounted) return;
-    final saved = await showPantryItemDialog(context, draft);
+    final saved = await showPantryItemDialog(
+      context,
+      draft,
+      cubit.state.locations,
+    );
     if (saved != null) await cubit.saveItem(saved);
   }
 
@@ -235,43 +261,106 @@ class _StockTab extends StatelessWidget {
     final s = PantryStrings.of(context);
     if (state.items.isEmpty) return _Empty(text: s.emptyStock);
     final today = DateTime.now();
-    final rows = <Widget>[];
-    PantryLocation? current;
+    final known = {for (final l in state.locations) l.id};
+    final byPlace = <String?, List<PantryItemEntity>>{
+      for (final l in state.locations) l.id: [],
+    };
     for (final item in state.items) {
-      if (item.location != current) {
-        current = item.location;
-        rows.add(
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Dimens.spacing16,
-              Dimens.spacing16,
-              Dimens.spacing16,
-              Dimens.spacing4,
-            ),
-            child: Row(
-              children: [
-                Icon(locationIcon(current), size: 18),
-                const SizedBox(width: Dimens.spacing8),
-                Expanded(
-                  child: Text(
-                    s.locationLabel(current),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+      final key = known.contains(item.locationId) ? item.locationId : null;
+      (byPlace[key] ??= []).add(item);
+    }
+    final rows = <Widget>[];
+    for (final MapEntry(key: id, value: items) in byPlace.entries) {
+      final location = id == null ? null : state.location(id);
+      final folded = state.collapsed.contains(id ?? '');
+      rows.add(
+        _PlaceHeader(
+          location: location,
+          count: items.length,
+          folded: folded,
+          onTap: () => context.read<PantryCubit>().toggleCollapsed(id ?? ''),
+        ),
+      );
+      if (!folded) {
+        rows.addAll([
+          for (final item in items) _StockTile(item: item, today: today),
+        ]);
       }
-      rows.add(_StockTile(item: item, today: today));
     }
     return Semantics(
       identifier: 'pantry-stock-list',
       child: ListView(
         padding: const EdgeInsets.only(bottom: 96),
         children: rows,
+      ),
+    );
+  }
+}
+
+/// A place's title in the stock list. Tapping it folds or unfolds the
+/// place; the count stays visible either way.
+class _PlaceHeader extends StatelessWidget {
+  final StorageLocationEntity? location;
+  final int count;
+  final bool folded;
+  final VoidCallback onTap;
+
+  const _PlaceHeader({
+    required this.location,
+    required this.count,
+    required this.folded,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PantryStrings.of(context);
+    final theme = Theme.of(context);
+    return Semantics(
+      identifier: 'pantry-place-${location?.id ?? 'unknown'}',
+      button: true,
+      expanded: !folded,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Dimens.spacing16,
+            Dimens.spacing12,
+            Dimens.spacing8,
+            Dimens.spacing8,
+          ),
+          child: Row(
+            children: [
+              Icon(locationIcon(location), size: 20),
+              const SizedBox(width: Dimens.spacing8),
+              Expanded(
+                child: Text(
+                  s.locationLabel(location),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Dimens.spacing8,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  s.itemCount(count),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSecondaryContainer,
+                  ),
+                ),
+              ),
+              Icon(folded ? Icons.expand_more : Icons.expand_less),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -369,7 +458,11 @@ class _StockTile extends StatelessWidget {
         await cubit.eat(item, choice.amount, choice.type);
         messenger.showSnackBar(SnackBar(content: Text(s.logged)));
       case 'edit':
-        final saved = await showPantryItemDialog(context, item);
+        final saved = await showPantryItemDialog(
+          context,
+          item,
+          cubit.state.locations,
+        );
         if (saved != null) await cubit.saveItem(saved);
       case 'delete':
         await cubit.deleteItem(item.id);

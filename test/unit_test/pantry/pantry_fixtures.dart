@@ -8,6 +8,7 @@ import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 
@@ -61,6 +62,7 @@ PantryItemEntity stock(
   MealEntity? meal,
   PantryItemKind kind = PantryItemKind.ingredient,
   double? portionWeightG,
+  String locationId = 'fridge',
 }) => PantryItemEntity(
   id: id,
   kind: kind,
@@ -68,7 +70,7 @@ PantryItemEntity stock(
   snapshotMeal: meal,
   quantity: quantity,
   unit: unit,
-  location: PantryLocation.fridge,
+  locationId: locationId,
   expiresOn: expiresOn,
   portionWeightG: portionWeightG,
   createdAt: DateTime(2026, 1, 1),
@@ -80,9 +82,16 @@ class TestPantryBoxes {
   final Box<PantryItemDBO> items;
   final Box<ShoppingListItemDBO> shopping;
   final Box<PlannedMealDBO> plan;
+  final Box<StorageLocationDBO> locations;
   final bool _inMemory;
 
-  TestPantryBoxes._(this.items, this.shopping, this.plan, this._inMemory);
+  TestPantryBoxes._(
+    this.items,
+    this.shopping,
+    this.plan,
+    this.locations,
+    this._inMemory,
+  );
 
   /// [inMemory] for widget tests whose writes run in the fake-async zone,
   /// where a disk flush never completes.
@@ -97,15 +106,19 @@ class TestPantryBoxes {
         bytes: bytes,
       ),
       await Hive.openBox<PlannedMealDBO>('pantry_plan_$suffix', bytes: bytes),
+      await Hive.openBox<StorageLocationDBO>(
+        'pantry_locations_$suffix',
+        bytes: bytes,
+      ),
       inMemory,
     );
   }
 
   PantryRepository repository({DateTime Function()? now}) =>
-      PantryRepository(items, shopping, plan, now: now);
+      PantryRepository(items, shopping, plan, locations, now: now);
 
   Future<void> dispose() async {
-    for (final box in [items, shopping, plan]) {
+    for (final box in <Box<dynamic>>[items, shopping, plan, locations]) {
       if (_inMemory) {
         await box.close();
       } else {

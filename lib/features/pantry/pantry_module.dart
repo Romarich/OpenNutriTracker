@@ -4,7 +4,9 @@ import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_view_prefs.dart';
 
 /// Entry point of the fork-only pantry feature.
 ///
@@ -19,14 +21,33 @@ class PantryModule {
   static const itemBoxName = 'PantryItemBox';
   static const shoppingBoxName = 'PantryShoppingListBox';
   static const planBoxName = 'PantryMealPlanBox';
+  static const locationBoxName = 'PantryLocationBox';
+  static const viewPrefsBoxName = 'PantryViewPrefsBox';
 
   static Future<PantryRepository>? _repository;
+  static Future<PantryViewPrefs>? _viewPrefs;
+
+  /// This phone's display choices. Falls back to unsaved choices when the
+  /// box can't be opened (and in tests, where no database is set up).
+  static Future<PantryViewPrefs> viewPrefs() => _viewPrefs ??=
+      Future.sync(
+            () => locator<HiveDBProvider>().openScopedBox<dynamic>(
+              viewPrefsBoxName,
+              '',
+            ),
+          )
+          .then(PantryViewPrefs.new)
+          .catchError((Object _) => PantryViewPrefs.inMemory());
 
   /// Points [repository] at [repository] in tests; null restores the
   /// default.
   @visibleForTesting
-  static void overrideForTest(PantryRepository? repository) =>
-      _repository = repository == null ? null : Future.value(repository);
+  static void overrideForTest(PantryRepository? repository) {
+    _repository = repository == null ? null : Future.value(repository);
+    _viewPrefs = repository == null
+        ? null
+        : Future.value(PantryViewPrefs.inMemory());
+  }
 
   static Future<PantryRepository> repository() =>
       _repository ??= _open().catchError((Object e) {
@@ -42,6 +63,12 @@ class PantryModule {
       '',
     );
     final plan = await db.openScopedBox<PlannedMealDBO>(planBoxName, '');
-    return PantryRepository(items, shopping, plan);
+    final locations = await db.openScopedBox<StorageLocationDBO>(
+      locationBoxName,
+      '',
+    );
+    final repository = PantryRepository(items, shopping, plan, locations);
+    await repository.seedLocations();
+    return repository;
   }
 }

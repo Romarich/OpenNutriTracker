@@ -7,10 +7,12 @@ import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/utils/id_generator.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_view_prefs.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/recipe_match.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_item_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/storage_location_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/food_name_matcher.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/match_recipes_usecase.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_freshness.dart';
@@ -45,6 +47,12 @@ class PantryState extends Equatable {
   /// by planned-meal id. Absent when there is none.
   final Map<String, List<PantryItemEntity>> planWarnings;
 
+  /// Where food is kept, in list order.
+  final List<StorageLocationEntity> locations;
+
+  /// Ids of the places folded in the stock list.
+  final Set<String> collapsed;
+
   const PantryState({
     this.loading = true,
     this.items = const [],
@@ -54,7 +62,12 @@ class PantryState extends Equatable {
     this.plan = const [],
     this.planMatches = const {},
     this.planWarnings = const {},
+    this.locations = const [],
+    this.collapsed = const {},
   });
+
+  StorageLocationEntity? location(String id) =>
+      locations.where((l) => l.id == id).firstOrNull;
 
   @override
   List<Object?> get props => [
@@ -66,6 +79,8 @@ class PantryState extends Equatable {
     plan,
     planMatches,
     planWarnings,
+    locations,
+    collapsed,
   ];
 }
 
@@ -75,6 +90,7 @@ class PantryCubit extends Cubit<PantryState> {
   final PantryIntakeLogger _logIntake;
   final MatchRecipesUseCase _match;
   final PlanStockConsumptionUseCase _plan;
+  final PantryViewPrefs _viewPrefs;
   StreamSubscription<void>? _sub;
   StreamSubscription<void>? _recipeSub;
 
@@ -88,7 +104,9 @@ class PantryCubit extends Cubit<PantryState> {
     Stream<void>? recipeChanges,
     MatchRecipesUseCase match = const MatchRecipesUseCase(),
     PlanStockConsumptionUseCase plan = const PlanStockConsumptionUseCase(),
+    PantryViewPrefs? viewPrefs,
   }) : _loadRecipes = loadRecipes,
+       _viewPrefs = viewPrefs ?? PantryViewPrefs.inMemory(),
        _logIntake = logIntake,
        _match = match,
        _plan = plan,
@@ -100,7 +118,16 @@ class PantryCubit extends Cubit<PantryState> {
 
   void refresh() {
     if (isClosed) return;
-    final items = _repository.getItems()..sort(_byLocationThenExpiry);
+    final locations = _repository.getLocations();
+    final order = {for (final (i, l) in locations.indexed) l.id: i};
+    final items = _repository.getItems()
+      ..sort((a, b) {
+        final byLocation = (order[a.locationId] ?? order.length).compareTo(
+          order[b.locationId] ?? order.length,
+        );
+        if (byLocation != 0) return byLocation;
+        return MatchRecipesUseCase.byExpiry(a, b);
+      });
     final shopping = _repository.getShoppingList()
       ..sort((a, b) {
         if (a.checked != b.checked) return a.checked ? 1 : -1;
@@ -121,6 +148,8 @@ class PantryCubit extends Cubit<PantryState> {
     emit(
       PantryState(
         loading: false,
+        locations: locations,
+        collapsed: _viewPrefs.collapsed,
         items: items,
         shopping: shopping,
         recipes: recipes,
@@ -152,12 +181,6 @@ class PantryCubit extends Cubit<PantryState> {
     );
   }
 
-  static int _byLocationThenExpiry(PantryItemEntity a, PantryItemEntity b) {
-    final byLocation = a.location.index.compareTo(b.location.index);
-    if (byLocation != 0) return byLocation;
-    return MatchRecipesUseCase.byExpiry(a, b);
-  }
-
   // --- Stock ---------------------------------------------------------------
 
   PantryItemEntity newItem({
@@ -180,12 +203,60 @@ class PantryCubit extends Cubit<PantryState> {
                 : (MealEntity.liquidUnits.contains(mealUnit)
                       ? PantryUnit.ml
                       : PantryUnit.g)),
-      location: PantryLocation.fridge,
+      locationId: _defaultLocationId(kind),
       expiresOn: null,
       createdAt: now,
       updatedAt: now,
     );
   }
+
+  /// The fridge when it still exists, else the first place.
+  String _defaultLocationId(PantryItemKind kind) {
+    final locations = _repository.getLocations();
+    return locations
+            .where((l) => l.kind == StorageKind.fridge)
+            .firstOrNull
+            ?.id ??
+        locations.firstOrNull?.id ??
+        StorageLocationEntity.fridgeId;
+  }
+
+  // --- Storage places --------------------------------------------------------
+
+  /// Folds or unfolds a place in the stock list, on this phone only.
+  Future<void> toggleCollapsed(String locationId) async {
+    await _viewPrefs.setCollapsed(
+      locationId,
+      !state.collapsed.contains(locationId),
+    );
+    refresh();
+  }
+
+  Future<StorageLocationEntity> addLocation(
+    String name,
+    StorageKind kind,
+  ) async {
+    final now = _repository.now();
+    final location = StorageLocationEntity(
+      id: IdGenerator.getUniqueID(),
+      name: name.trim(),
+      kind: kind,
+      sortOrder: state.locations.length,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _repository.saveLocation(location);
+    return location;
+  }
+
+  Future<void> saveLocation(StorageLocationEntity location) =>
+      _repository.saveLocation(location);
+
+  Future<void> reorderLocations(List<StorageLocationEntity> ordered) =>
+      _repository.reorderLocations(ordered);
+
+  Future<void> deleteLocation(String id, {required String moveTo}) =>
+      _repository.deleteLocation(id, moveTo: moveTo);
 
   /// The pack size when the food carries one ("500 g"), else 100.
   double _defaultQuantity(MealEntity? meal) {
@@ -253,7 +324,7 @@ class PantryCubit extends Cubit<PantryState> {
   Future<void> cook(
     RecipeMatch match, {
     int? keepPortions,
-    PantryLocation location = PantryLocation.fridge,
+    String? locationId,
   }) async {
     await _apply(_plan.forRecipe(match));
     if (keepPortions != null && keepPortions > 0) {
@@ -261,7 +332,7 @@ class PantryCubit extends Cubit<PantryState> {
         preparedFromRecipe(
           match.recipe,
           portions: keepPortions,
-        ).copyWith(location: location),
+        ).copyWith(locationId: locationId),
       );
     }
   }

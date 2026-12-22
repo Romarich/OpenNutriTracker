@@ -3,6 +3,7 @@ import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/storage_location_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/food_name_matcher.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/match_recipes_usecase.dart';
 import 'package:opennutritracker/features/pantry/pantry_module.dart';
@@ -91,6 +92,7 @@ class _PantryEatListState extends State<PantryEatList> {
   Widget _list(BuildContext context, PantryRepository repository) {
     final s = PantryStrings.of(context);
     final loggable = _eatable(repository);
+    final places = {for (final l in repository.getLocations()) l.id: l};
     final ready = [
       for (final i in loggable)
         if (i.eatsAsIs) i,
@@ -127,7 +129,7 @@ class _PantryEatListState extends State<PantryEatList> {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
-          for (final item in ready) _tile(context, repository, item),
+          for (final item in ready) _tile(context, repository, item, places),
           ?toggle,
           if (_showToCook) ...[
             Padding(
@@ -138,7 +140,7 @@ class _PantryEatListState extends State<PantryEatList> {
               ),
             ),
             for (final item in toCook)
-              _tile(context, repository, item, canMarkReady: true),
+              _tile(context, repository, item, places, canMarkReady: true),
           ],
         ],
       ),
@@ -180,7 +182,8 @@ class _PantryEatListState extends State<PantryEatList> {
   Widget _tile(
     BuildContext context,
     PantryRepository repository,
-    PantryItemEntity item, {
+    PantryItemEntity item,
+    Map<String, StorageLocationEntity> places, {
     bool canMarkReady = false,
   }) {
     final s = PantryStrings.of(context);
@@ -198,7 +201,7 @@ class _PantryEatListState extends State<PantryEatList> {
       leading: Icon(
         item.isPrepared
             ? Icons.soup_kitchen_outlined
-            : locationIcon(item.location),
+            : locationIcon(places[item.locationId]),
       ),
       title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(

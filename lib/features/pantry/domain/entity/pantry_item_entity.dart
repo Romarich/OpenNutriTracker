@@ -13,17 +13,6 @@ enum PantryItemKind {
   );
 }
 
-enum PantryLocation {
-  fridge,
-  freezer,
-  cupboard;
-
-  static PantryLocation parse(String value) => PantryLocation.values.firstWhere(
-    (l) => l.name == value,
-    orElse: () => fridge,
-  );
-}
-
 enum PantryUnit {
   g,
   ml,
@@ -45,7 +34,10 @@ class PantryItemEntity extends Equatable {
   final MealEntity? snapshotMeal;
   final double quantity;
   final PantryUnit unit;
-  final PantryLocation location;
+
+  /// The id of the `StorageLocationEntity` it is kept in. May name a place deleted
+  /// on another phone; the stock list then shows it apart.
+  final String locationId;
   final DateTime? expiresOn;
   final double? portionWeightG;
   final String? recipeId;
@@ -64,7 +56,7 @@ class PantryItemEntity extends Equatable {
     required this.snapshotMeal,
     required this.quantity,
     required this.unit,
-    required this.location,
+    required this.locationId,
     required this.expiresOn,
     required this.createdAt,
     required this.updatedAt,
@@ -102,7 +94,7 @@ class PantryItemEntity extends Equatable {
         : MealEntity.fromMealDBO(dbo.snapshotMeal!),
     quantity: dbo.quantity,
     unit: PantryUnit.parse(dbo.unit),
-    location: PantryLocation.parse(dbo.location),
+    locationId: dbo.location,
     expiresOn: dbo.expiresOn,
     portionWeightG: dbo.portionWeightG,
     recipeId: dbo.recipeId,
@@ -122,7 +114,7 @@ class PantryItemEntity extends Equatable {
         : MealDBO.fromMealEntity(snapshotMeal!),
     quantity: quantity,
     unit: unit.name,
-    location: location.name,
+    location: locationId,
     expiresOn: expiresOn,
     portionWeightG: portionWeightG,
     recipeId: recipeId,
@@ -138,7 +130,7 @@ class PantryItemEntity extends Equatable {
     String? name,
     double? quantity,
     PantryUnit? unit,
-    PantryLocation? location,
+    String? locationId,
     DateTime? expiresOn,
     bool clearExpiresOn = false,
     double? portionWeightG,
@@ -153,7 +145,7 @@ class PantryItemEntity extends Equatable {
     snapshotMeal: snapshotMeal,
     quantity: quantity ?? this.quantity,
     unit: unit ?? this.unit,
-    location: location ?? this.location,
+    locationId: locationId ?? this.locationId,
     expiresOn: clearExpiresOn ? null : (expiresOn ?? this.expiresOn),
     portionWeightG: portionWeightG ?? this.portionWeightG,
     recipeId: recipeId ?? this.recipeId,
@@ -172,7 +164,7 @@ class PantryItemEntity extends Equatable {
     snapshotMeal,
     quantity,
     unit,
-    location,
+    locationId,
     expiresOn,
     portionWeightG,
     recipeId,

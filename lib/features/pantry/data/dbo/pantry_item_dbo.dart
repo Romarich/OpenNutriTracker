@@ -44,7 +44,9 @@ class PantryItemDBO extends HiveObject {
   @HiveField(5)
   final String unit;
 
-  /// `fridge`, `freezer` or `cupboard`.
+  /// The id of a `StorageLocationDBO`. Before places could be edited it
+  /// held `fridge`, `freezer` or `cupboard`, which are still the ids of the
+  /// built-in places.
   @HiveField(6)
   final String location;
 

@@ -28,6 +28,7 @@ import 'package:opennutritracker/core/data/dbo/weight_log_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 
 extension HiveRegistrar on HiveInterface {
   void registerAdapters() {
@@ -50,6 +51,7 @@ extension HiveRegistrar on HiveInterface {
     registerAdapter(RecipeDBOAdapter());
     registerAdapter(RecipeIngredientDBOAdapter());
     registerAdapter(ShoppingListItemDBOAdapter());
+    registerAdapter(StorageLocationDBOAdapter());
     registerAdapter(TrackedDayDBOAdapter());
     registerAdapter(UserActivityDBOAdapter());
     registerAdapter(UserDBOAdapter());
@@ -82,6 +84,7 @@ extension IsolatedHiveRegistrar on IsolatedHiveInterface {
     registerAdapter(RecipeDBOAdapter());
     registerAdapter(RecipeIngredientDBOAdapter());
     registerAdapter(ShoppingListItemDBOAdapter());
+    registerAdapter(StorageLocationDBOAdapter());
     registerAdapter(TrackedDayDBOAdapter());
     registerAdapter(UserActivityDBOAdapter());
     registerAdapter(UserDBOAdapter());

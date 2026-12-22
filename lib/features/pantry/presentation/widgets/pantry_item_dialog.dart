@@ -1,23 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/storage_location_entity.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_labels.dart';
 
 /// Add or edit one stocked item. Returns the edited item, or null when
 /// cancelled.
+/// [locations] are the places to choose from, in list order.
 Future<PantryItemEntity?> showPantryItemDialog(
   BuildContext context,
   PantryItemEntity item,
+  List<StorageLocationEntity> locations,
 ) => showDialog<PantryItemEntity>(
   context: context,
-  builder: (_) => _PantryItemDialog(item: item),
+  builder: (_) => _PantryItemDialog(item: item, locations: locations),
 );
 
 class _PantryItemDialog extends StatefulWidget {
   final PantryItemEntity item;
+  final List<StorageLocationEntity> locations;
 
-  const _PantryItemDialog({required this.item});
+  const _PantryItemDialog({required this.item, required this.locations});
 
   @override
   State<_PantryItemDialog> createState() => _PantryItemDialogState();
@@ -28,7 +32,7 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
   late final TextEditingController _quantity;
   late final TextEditingController _portionWeight;
   late PantryUnit _unit;
-  late PantryLocation _location;
+  late String _locationId;
   DateTime? _expiresOn;
   late bool _readyToEat;
 
@@ -42,7 +46,7 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
       text: item.portionWeightG == null ? '' : _format(item.portionWeightG!),
     );
     _unit = item.unit;
-    _location = item.location;
+    _locationId = item.locationId;
     _expiresOn = item.expiresOn;
     _readyToEat = item.readyToEat;
   }
@@ -145,14 +149,14 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
             Wrap(
               spacing: Dimens.spacing8,
               children: [
-                for (final l in PantryLocation.values)
+                for (final l in widget.locations)
                   Semantics(
-                    identifier: 'pantry-item-location-${l.name}',
+                    identifier: 'pantry-item-location-${l.id}',
                     child: ChoiceChip(
                       avatar: Icon(locationIcon(l), size: 18),
                       label: Text(s.locationLabel(l)),
-                      selected: _location == l,
-                      onSelected: (_) => setState(() => _location = l),
+                      selected: _locationId == l.id,
+                      onSelected: (_) => setState(() => _locationId = l.id),
                     ),
                   ),
               ],
@@ -228,7 +232,7 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
         name: _name.text.trim(),
         quantity: parseAmount(_quantity.text),
         unit: _unit,
-        location: _location,
+        locationId: _locationId,
         expiresOn: _expiresOn,
         clearExpiresOn: _expiresOn == null,
         portionWeightG: weight != null && weight > 0 ? weight : null,

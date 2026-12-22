@@ -3,6 +3,7 @@ import 'package:hive_ce_flutter/adapters.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 
 void main() {
   // Hive.initFlutter() registers these at app start; a DBO on the same id
@@ -12,5 +13,6 @@ void main() {
     expect(reserved, isNot(contains(PantryItemDBOAdapter().typeId)));
     expect(reserved, isNot(contains(ShoppingListItemDBOAdapter().typeId)));
     expect(reserved, isNot(contains(PlannedMealDBOAdapter().typeId)));
+    expect(reserved, isNot(contains(StorageLocationDBOAdapter().typeId)));
   });
 }

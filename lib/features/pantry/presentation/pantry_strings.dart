@@ -25,6 +25,28 @@ class PantryStrings {
   String get fridge => _t('Frigo', 'Fridge');
   String get freezer => _t('Congélateur', 'Freezer');
   String get cupboard => _t('Placard', 'Cupboard');
+  String get shelf => _t('Étagère', 'Shelf');
+  String get cellar => _t('Cave', 'Cellar');
+  String get otherPlace => _t('Autre', 'Other');
+  String get unknownPlace => _t('Sans emplacement', 'No location');
+  String get places => _t('Emplacements', 'Locations');
+  String get managePlaces => _t('Gérer les emplacements', 'Manage locations');
+  String get addPlace => _t('Ajouter un emplacement', 'Add a location');
+  String get renamePlace => _t('Modifier l’emplacement', 'Edit location');
+  String get placeName => _t('Nom (ex. Armoire 1)', 'Name (e.g. Cupboard 1)');
+  String get placeIcon => _t('Icône', 'Icon');
+  String get deletePlace => _t('Supprimer l’emplacement', 'Delete location');
+  String movePlaceItems(int n, String to) => n == 0
+      ? _t('Il est vide.', 'It is empty.')
+      : _t(
+          '${n == 1 ? 'Son article ira' : 'Ses $n articles iront'} dans « $to ».',
+          '${n == 1 ? 'Its item moves' : 'Its $n items move'} to "$to".',
+        );
+  String get lastPlace => _t(
+    'Il faut garder au moins un emplacement.',
+    'At least one location has to stay.',
+  );
+  String itemCount(int n) => '$n';
 
   String get unitG => 'g';
   String get unitMl => 'ml';
@@ -149,8 +171,8 @@ class PantryStrings {
   static String _n(double n) =>
       n == n.roundToDouble() ? n.toStringAsFixed(0) : n.toStringAsFixed(1);
 
-  String get fridgeTab => _t('Frigo', 'Fridge');
-  String get fromFridge => _t('Depuis le frigo', 'From the fridge');
+  String get fridgeTab => _t('Stock', 'Stock');
+  String get fromFridge => _t('Depuis le stock', 'From the stock');
   String get readyToEat => _t('Se mange tel quel', 'Ready to eat');
   String get readyToEatHint => _t(
     'Proposé en collation, sans devoir cuisiner',
@@ -178,7 +200,7 @@ class PantryStrings {
     'Rien dans le stock ne peut être ajouté au journal. Il faut un aliment trouvé par recherche ou scan, ou un plat préparé.',
     'Nothing in stock can be logged. It takes a food found by search or scan, or a prepared dish.',
   );
-  String get openPantry => _t('Ouvrir le frigo', 'Open the fridge');
+  String get openPantry => _t('Ouvrir le stock', 'Open the stock');
 
   String get newShoppingItem => _t('Ajouter un article…', 'Add an item…');
   String get storeChecked =>

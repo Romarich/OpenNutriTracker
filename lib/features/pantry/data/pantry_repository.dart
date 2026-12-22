@@ -4,9 +4,11 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_item_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/storage_location_entity.dart';
 
 /// Reads and writes the household stock and shopping list.
 ///
@@ -18,18 +20,20 @@ class PantryRepository {
   final Box<PantryItemDBO> _itemBox;
   final Box<ShoppingListItemDBO> _shoppingBox;
   final Box<PlannedMealDBO> _planBox;
+  final Box<StorageLocationDBO> _locationBox;
   final DateTime Function() _now;
 
   PantryRepository(
     this._itemBox,
     this._shoppingBox,
-    this._planBox, {
+    this._planBox,
+    this._locationBox, {
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
   DateTime now() => _now();
 
-  /// Fires after any write to either box.
+  /// Fires after any write to any of the boxes.
   Stream<void> watch() {
     final controller = StreamController<void>.broadcast();
     final subs = <StreamSubscription<dynamic>>[];
@@ -37,7 +41,8 @@ class PantryRepository {
       subs
         ..add(_itemBox.watch().listen((_) => controller.add(null)))
         ..add(_shoppingBox.watch().listen((_) => controller.add(null)))
-        ..add(_planBox.watch().listen((_) => controller.add(null)));
+        ..add(_planBox.watch().listen((_) => controller.add(null)))
+        ..add(_locationBox.watch().listen((_) => controller.add(null)));
     };
     controller.onCancel = () async {
       for (final s in subs) {
@@ -147,5 +152,74 @@ class PantryRepository {
         dbo,
       ).copyWith(updatedAt: stamp, deletedAt: stamp).toDBO(),
     );
+  }
+
+  // --- Storage places ------------------------------------------------------
+
+  /// Writes the built-in places on a box that has never held any, so a
+  /// fresh install, and an install from before places could be edited,
+  /// starts with Fridge, Freezer and Cupboard. A box that held places, even
+  /// only deleted ones, is left alone.
+  Future<void> seedLocations() async {
+    if (_locationBox.isNotEmpty) return;
+    await _locationBox.putAll({
+      for (final l in StorageLocationEntity.defaults) l.id: l.toDBO(),
+    });
+  }
+
+  /// Places in their list order.
+  List<StorageLocationEntity> getLocations() =>
+      _locationBox.values
+          .where((dbo) => dbo.deletedAt == null)
+          .map(StorageLocationEntity.fromDBO)
+          .toList()
+        ..sort((a, b) {
+          final byOrder = a.sortOrder.compareTo(b.sortOrder);
+          return byOrder != 0 ? byOrder : a.createdAt.compareTo(b.createdAt);
+        });
+
+  Future<void> saveLocation(StorageLocationEntity location) => _locationBox.put(
+    location.id,
+    location.copyWith(updatedAt: _now()).toDBO(),
+  );
+
+  /// Saves [ordered] with sort orders following the list.
+  Future<void> reorderLocations(List<StorageLocationEntity> ordered) {
+    final stamp = _now();
+    return _locationBox.putAll({
+      for (final (i, l) in ordered.indexed)
+        l.id: l.copyWith(sortOrder: i, updatedAt: stamp).toDBO(),
+    });
+  }
+
+  /// Deletes a place and moves what it held to [moveTo].
+  Future<void> deleteLocation(String id, {required String moveTo}) async {
+    final dbo = _locationBox.get(id);
+    if (dbo == null || dbo.deletedAt != null) return;
+    final stamp = _now();
+    final moved = [
+      for (final item in getItems())
+        if (item.locationId == id) item.copyWith(locationId: moveTo),
+    ];
+    await saveItems(moved);
+    await _locationBox.put(
+      id,
+      StorageLocationEntity.fromDBO(
+        dbo,
+      ).copyWith(updatedAt: stamp, deletedAt: stamp).toDBO(),
+    );
+  }
+
+  /// Last-write-wins merge of places from another device, like
+  /// [mergeRemoteItems].
+  Future<void> mergeRemoteLocations(Iterable<StorageLocationDBO> remote) async {
+    final winners = <String, StorageLocationDBO>{};
+    for (final row in remote) {
+      final local = winners[row.id] ?? _locationBox.get(row.id);
+      if (local == null || row.updatedAt.isAfter(local.updatedAt)) {
+        winners[row.id] = row;
+      }
+    }
+    await _locationBox.putAll(winners);
   }
 }
