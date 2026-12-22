@@ -74,14 +74,15 @@ UNIT
 
 cat >/usr/local/bin/foyer-invitation <<INVITE
 #!/usr/bin/env bash
-# Affiche une invitation qui crée un nouveau foyer.
+# Affiche une invitation qui crée un nouveau foyer. L'adresse du Pi à donner
+# aux téléphones peut être précisée : foyer-invitation 10.147.17.5
 set -euo pipefail
 [ "\$(id -u)" = 0 ] || exec sudo "\$0" "\$@"
 code=\$(runuser -u foyer -- $APP/pocketbase first-invite \\
   --dir=$DATA/pb_data --hooksDir=$APP/pb_hooks \\
   --migrationsDir=$APP/pb_migrations --dev=false 2>&1 |
   grep -oE '\\b[A-Z2-9]{10}\$' | tail -n 1)
-address="http://\$(hostname -I | awk '{print \$1}'):$PORT"
+address="http://\${1:-\$(hostname -I | awk '{print \$1}')}:$PORT"
 qrencode -t ANSIUTF8 "ont-household://join?u=\$address&c=\$code"
 echo "Adresse : \$address"
 echo "Code    : \$code   (une seule fois, dans les 48 heures)"

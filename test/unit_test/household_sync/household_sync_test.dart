@@ -250,7 +250,9 @@ void _scenarios(
       await a.saveRecipe(recipe('Curry', ingredients, id: 'on-a'));
       await b.saveRecipe(recipe('Curry', ingredients, id: 'on-b'));
       await b.pantry.savePlanned(_planned('p1', 'on-b'));
+      await b.pantry.saveShoppingItems([_line('eggs', recipeId: 'x,on-b')]);
       await pair();
+      expect(a.pantry.getShoppingList().single.recipeId, 'x,on-a');
       expect(b.recipes.getAllRecipes().single.id, 'on-a');
       expect(a.pantry.getPlan().single.recipeId, 'on-a');
     });
@@ -523,16 +525,18 @@ void _scenarios(
   });
 }
 
-ShoppingListItemEntity _line(String id) => ShoppingListItemEntity(
-  id: id,
-  name: id,
-  snapshotMeal: null,
-  quantity: null,
-  unit: PantryUnit.piece,
-  checked: false,
-  createdAt: DateTime(2026, 1, 1),
-  updatedAt: DateTime(2026, 1, 1),
-);
+ShoppingListItemEntity _line(String id, {String? recipeId}) =>
+    ShoppingListItemEntity(
+      id: id,
+      recipeId: recipeId,
+      name: id,
+      snapshotMeal: null,
+      quantity: null,
+      unit: PantryUnit.piece,
+      checked: false,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
 
 PlannedMealEntity _planned(String id, String recipeId) => PlannedMealEntity(
   id: id,

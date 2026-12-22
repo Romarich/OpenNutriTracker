@@ -147,9 +147,11 @@ class PantrySyncSource<T extends HiveObject> extends SyncSource {
   Future<void> replaceRecipe(String from, String to) async {
     for (final key in _box.keys.toList()) {
       final json = _toJson(_box.get(key) as T);
-      if (json['recipeId'] == from) {
-        await _box.put(key, _fromJson({...json, 'recipeId': to}));
-      }
+      // A shopping line can name several recipes, separated by commas.
+      final ids = (json['recipeId'] as String? ?? '').split(',');
+      if (!ids.contains(from)) continue;
+      final replaced = {for (final id in ids) id == from ? to : id}.join(',');
+      await _box.put(key, _fromJson({...json, 'recipeId': replaced}));
     }
   }
 

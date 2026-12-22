@@ -86,31 +86,41 @@ autres :
 Le partage lui-même n'est pas dans la sauvegarde : sur un téléphone neuf, il
 faut une nouvelle invitation.
 
-## Depuis l'extérieur de la maison
+## Depuis l'extérieur de la maison, avec ZeroTier
 
-Par défaut le serveur n'est joignable que sur le réseau de la maison. Au
-magasin, la liste de courses est donc celle de la dernière synchro. Pour une
-synchro partout, deux façons de faire :
+Le serveur n'est pas exposé sur internet. Hors de la maison, les téléphones le
+joignent par le réseau ZeroTier, qui chiffre tout le trajet. Chaque téléphone
+qui partage doit avoir ZeroTier installé, être autorisé sur le même réseau
+(console ZeroTier) et avoir la connexion active. Ensuite, deux cas :
 
-- **Tailscale** (conseillé) : un réseau privé entre le Pi et les téléphones,
-  gratuit pour un usage personnel. Rien n'est exposé sur internet. L'installer
-  sur le Pi et sur chaque téléphone, activer les certificats HTTPS dans la
-  console Tailscale, puis sur le Pi :
+- **ZeroTier donne accès à tout le réseau de la maison** (une route vers
+  `192.168.x.x` existe dans la console) : rien à changer, l'adresse habituelle
+  du Pi marche partout.
+- **ZeroTier est installé sur le Pi lui-même** : utiliser l'adresse ZeroTier du
+  Pi. Pour la connaître :
 
   ```sh
-  sudo tailscale serve --bg 8090
+  sudo zerotier-cli listnetworks
   ```
 
-  Dans l'appli de chaque téléphone, **Changer l'adresse du serveur** et mettre
-  l'adresse affichée, `https://nom-du-pi.xxxx.ts.net`. Elle marche aussi à la
-  maison, tant que Tailscale est actif sur le téléphone.
-- **Un nom de domaine avec HTTPS** (proxy inverse et port ouvert sur la box) :
-  aucune appli de plus sur les téléphones, mais le serveur devient visible
-  d'internet et il faut le tenir à jour.
+  Elle est à la fin de la ligne, par exemple `10.147.17.5/24` : on garde
+  `10.147.17.5`. Pour créer l'invitation directement avec elle :
 
-L'appli refuse une adresse internet en `http://` : rien ne circule en clair
-hors du réseau local. À la maison, la liaison est en `http://`, donc lisible
-par quelqu'un déjà connecté au wifi.
+  ```sh
+  sudo foyer-invitation 10.147.17.5
+  ```
+
+  Sur un téléphone déjà connecté : **Changer l'adresse du serveur**, puis
+  `10.147.17.5`. Les invitations qu'il crée ensuite portent cette adresse. Elle
+  marche aussi à la maison, tant que ZeroTier est actif sur le téléphone.
+
+Si ZeroTier est coupé, l'appli continue de fonctionner et se synchronise à son
+retour.
+
+L'appli n'accepte une adresse en `http://` que si elle est privée : `10.x.x.x`,
+`172.16.x.x` à `172.31.x.x` ou `192.168.x.x`. Si le réseau ZeroTier distribue
+d'autres adresses, choisir une de ces plages dans sa console. À la maison sans
+ZeroTier, la liaison est lisible par quelqu'un déjà connecté au wifi.
 
 ## Entretien
 
@@ -138,6 +148,9 @@ par quelqu'un déjà connecté au wifi.
   envoyer. Le serveur refuse une écriture basée sur une version dépassée, le
   téléphone fusionne alors à trois voies et recommence. L'horloge des
   téléphones ne sert qu'à départager deux changements du même champ.
+- Android ne bloque pas l'accès en `http://` au réseau local tant que l'appli
+  vise le SDK 36. À partir du SDK 37, il faudra demander la permission
+  `ACCESS_LOCAL_NETWORK` : à prévoir quand upstream montera `targetSdkVersion`.
 - Partager une nouvelle sorte de donnée revient à écrire un `SyncSource` et à
   l'ajouter dans `HouseholdSyncModule`. Le serveur ne change pas.
 - Lignes ajoutées hors du module : l'appel dans `lib/main.dart`, celui qui
