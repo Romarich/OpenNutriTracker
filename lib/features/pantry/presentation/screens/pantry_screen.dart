@@ -7,6 +7,7 @@ import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/features/household_sync/presentation/household_sync_button.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_view_prefs.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
@@ -109,6 +110,7 @@ class _PantryView extends StatelessWidget {
           appBar: AppBar(
             title: Text(s.title),
             actions: [
+              const HouseholdSyncButton(),
               Semantics(
                 identifier: 'pantry-manage-places',
                 child: IconButton(

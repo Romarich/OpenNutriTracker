@@ -36,6 +36,7 @@ import 'package:opennutritracker/features/add_meal/presentation/add_meal_screen.
 import 'package:opennutritracker/features/add_meal/presentation/screens/bulk_add_screen.dart';
 import 'package:opennutritracker/features/add_activity/presentation/add_activity_screen.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
+import 'package:opennutritracker/features/household_sync/household_sync_module.dart';
 import 'package:opennutritracker/features/onboarding/onboarding_screen.dart';
 import 'package:opennutritracker/features/fasting/presentation/fasting_screen.dart';
 import 'package:opennutritracker/features/profile/presentation/screens/manage_profiles_screen.dart';
@@ -106,6 +107,8 @@ Future<void> _bootstrapApp() async {
   // Read once ahead of the add-food screen, so a user who hid the AI
   // features never sees the Snap meal tile appear for a frame (#1518).
   unawaited(locator<AiCredentialStorage>().isHidden());
+  // Fork-only: stock and recipes shared between two phones.
+  unawaited(HouseholdSyncModule.start());
 
   final isUserInitialized = await locator<UserDataSource>().hasUserData();
   final configRepo = locator<ConfigRepository>();
