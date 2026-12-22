@@ -1,0 +1,562 @@
+{
+  "aiAssistProbePhotoLabel": {
+    "en": "Photos",
+    "replaces": null,
+    "fr": "Photo du repas"
+  },
+  "bulkAddToListLabel": {
+    "en": "{count, plural, =1{Add 1 item} other{Add {count} items}}",
+    "replaces": null,
+    "fr": "{count, plural, =1{Ajouter 1 élément} other{Ajouter {count} éléments}}"
+  },
+  "logTrayTitle": {
+    "en": "To log · {count}",
+    "replaces": null,
+    "fr": "À enregistrer · {count}"
+  },
+  "logTrayRemoveLabel": {
+    "en": "Remove from list",
+    "replaces": null,
+    "fr": "Retirer de la liste"
+  },
+  "logTrayEditAmountLabel": {
+    "en": "Change amount",
+    "replaces": null,
+    "fr": "modifier la quantité"
+  },
+  "logTrayLogFailedLabel": {
+    "en": "Couldn't log these items. Try again.",
+    "replaces": null,
+    "fr": "Impossible d'enregistrer ces éléments. Réessayez."
+  },
+  "settingsHealthSyncSubtitle": {
+    "en": "Import workouts",
+    "replaces": null,
+    "fr": "Importer les entraînements"
+  },
+  "healthSyncAutoImportLabel": {
+    "en": "Automatically import workouts from {platform}",
+    "replaces": null,
+    "fr": "Importer automatiquement les entraînements depuis {platform}"
+  },
+  "healthSyncKcalMultiplierLabel": {
+    "en": "Workout calorie credit",
+    "replaces": null,
+    "fr": "Calories d'entraînement comptées"
+  },
+  "healthSyncKcalMultiplierSubtitle": {
+    "en": "Your body typically compensates for exercise by burning fewer calories the rest of the day. 100% credits every workout calorie toward your daily goal.",
+    "replaces": null,
+    "fr": "Le corps compense généralement l'exercice en brûlant moins de calories le reste de la journée. À 100 %, chaque calorie d'entraînement s'ajoute à votre objectif quotidien."
+  },
+  "healthSyncKcalMultiplierValueLabel": {
+    "en": "{percent}%",
+    "replaces": null,
+    "fr": "{percent} %"
+  },
+  "healthSyncSuggestedLabel": {
+    "en": "Suggested for you: {percent}%",
+    "replaces": null,
+    "fr": "Suggestion pour vous : {percent} %"
+  },
+  "healthSyncImportNowLabel": {
+    "en": "Import now",
+    "replaces": null,
+    "fr": "Importer maintenant"
+  },
+  "healthSyncLastImportLabel": {
+    "en": "Last import: {time}",
+    "replaces": null,
+    "fr": "Dernière importation : {time}"
+  },
+  "healthSyncNeverImportedLabel": {
+    "en": "No workouts imported yet",
+    "replaces": null,
+    "fr": "Aucun entraînement importé pour le moment"
+  },
+  "healthSyncImportedCountLabel": {
+    "en": "{count, plural, =0{No new workouts} one{1 workout imported} other{{count} workouts imported}}",
+    "replaces": null,
+    "fr": "{count, plural, =0{Aucun nouvel entraînement} one{1 entraînement importé} other{{count} entraînements importés}}"
+  },
+  "healthSyncPermissionDeniedLabel": {
+    "en": "{platform} access was not granted. Allow OpenNutriTracker to read workouts to import them.",
+    "replaces": null,
+    "fr": "L'accès à {platform} n'a pas été accordé. Autorisez OpenNutriTracker à lire vos entraînements pour pouvoir les importer."
+  },
+  "healthSyncDisclosureTitle": {
+    "en": "Import workouts from {platform}?",
+    "replaces": null,
+    "fr": "Importer les entraînements depuis {platform} ?"
+  },
+  "healthSyncDisclosureBody": {
+    "en": "OpenNutriTracker will read your finished workouts from {platform} — their type, when they happened, how long they lasted and the energy they report.\n\nWorkouts are filed in your diary as activities you can edit or delete, and the energy they report raises that day's calorie goal by a share you choose.",
+    "replaces": null,
+    "fr": "OpenNutriTracker lira vos entraînements terminés dans {platform} : leur type, leur date et leur heure, leur durée et l'énergie qu'ils indiquent.\n\nLes entraînements sont ajoutés à votre journal comme des activités que vous pouvez modifier ou supprimer, et l'énergie qu'ils indiquent augmente l'objectif calorique du jour concerné, dans la proportion que vous choisissez."
+  },
+  "healthSyncDisclosureBodyFatAddendum": {
+    "en": "OpenNutriTracker will also read the most recent body fat percentage that {platform} holds. The body fat reading is used to suggest what that share should be.",
+    "replaces": null,
+    "fr": "OpenNutriTracker lira aussi le taux de masse grasse le plus récent enregistré dans {platform}. Il sert à vous suggérer cette proportion."
+  },
+  "healthSyncDisclosureFooter": {
+    "en": "Nothing is written back to {platform}, and none of it is sent anywhere — it stays on this device.\n\nYou can turn this off at any time, and doing so stops any further reading.",
+    "replaces": null,
+    "fr": "Rien n'est écrit dans {platform} et rien n'est envoyé ailleurs : tout reste sur cet appareil.\n\nVous pouvez désactiver cette fonction à tout moment ; plus aucune donnée n'est alors lue."
+  },
+  "healthSyncDisclosureContinueAction": {
+    "en": "Continue",
+    "replaces": null,
+    "fr": "Continuer"
+  },
+  "healthSyncUnavailableLabel": {
+    "en": "Health data is not available on this device. Workout import needs Health Connect on Android or Apple Health on iOS.",
+    "replaces": null,
+    "fr": "Les données de santé ne sont pas disponibles sur cet appareil. L'importation des entraînements nécessite Health Connect sur Android ou Apple Health sur iOS."
+  },
+  "sourcesEnergyCompensationTitle": {
+    "en": "Workout calorie credit",
+    "replaces": null,
+    "fr": "Calories d'entraînement comptées"
+  },
+  "sourcesEnergyCompensationDescription": {
+    "en": "Imported workouts are credited with less than the energy your device reports. People compensate for exercise by burning fewer calories through the rest of the day — about 28% on average, and more at a higher body fat percentage. The suggested credit comes from that research and you can override it under Settings → Health sync. The energy itself is reported by the app or device that recorded the workout, not calculated with the app’s MET formula.",
+    "replaces": null,
+    "fr": "Les entraînements importés comptent pour moins que l'énergie indiquée par votre appareil. Le corps compense l'exercice en brûlant moins de calories le reste de la journée : environ 28 % en moyenne, et davantage lorsque le taux de masse grasse est plus élevé. La proportion suggérée provient de ces recherches et vous pouvez la modifier dans Paramètres, à la rubrique Health Connect ou Apple Health. L'énergie elle-même est fournie par l'application ou l'appareil qui a enregistré l'entraînement ; elle n'est pas calculée avec la formule MET de l'application."
+  },
+  "settingsSupportLabel": {
+    "en": "Support OpenNutriTracker",
+    "replaces": null,
+    "fr": "Soutenir OpenNutriTracker"
+  },
+  "settingsSupportSubtitle": {
+    "en": "Tip, translate, code, rate",
+    "replaces": null,
+    "fr": "Donner, traduire, coder, noter"
+  },
+  "supportHeader": {
+    "en": "OpenNutriTracker is free, ad-free and open source, built by volunteers. If it helps you, here are a few ways to help it back.",
+    "replaces": null,
+    "fr": "OpenNutriTracker est gratuit, sans publicité et open source, développé par des bénévoles. S'il vous est utile, voici quelques façons de l'aider en retour."
+  },
+  "supportGroupSpreadWord": {
+    "en": "Spread the word",
+    "replaces": null,
+    "fr": "Faire connaître l'application"
+  },
+  "supportGroupSkills": {
+    "en": "Give your skills",
+    "replaces": null,
+    "fr": "Offrir vos compétences"
+  },
+  "supportGroupMoney": {
+    "en": "Give money",
+    "replaces": null,
+    "fr": "Faire un don"
+  },
+  "supportRateTitle": {
+    "en": "Rate the app",
+    "replaces": null,
+    "fr": "Noter l'application"
+  },
+  "supportRateSubtitle": {
+    "en": "A rating helps others find OpenNutriTracker.",
+    "replaces": null,
+    "fr": "Une note aide d'autres personnes à découvrir OpenNutriTracker."
+  },
+  "supportShareTitle": {
+    "en": "Share with a friend",
+    "replaces": null,
+    "fr": "Partager avec un proche"
+  },
+  "supportShareSubtitle": {
+    "en": "Send a link through any app.",
+    "replaces": null,
+    "fr": "Envoyez un lien avec l'application de votre choix."
+  },
+  "supportStarTitle": {
+    "en": "Star on GitHub",
+    "replaces": null,
+    "fr": "Étoile sur GitHub"
+  },
+  "supportStarSubtitle": {
+    "en": "Show the project some love where developers look.",
+    "replaces": null,
+    "fr": "Montrez votre soutien au projet là où les développeurs le verront."
+  },
+  "supportTranslateTitle": {
+    "en": "Help translate",
+    "replaces": null,
+    "fr": "Aider à traduire"
+  },
+  "supportTranslateSubtitle": {
+    "en": "Translate in your browser on Weblate. No coding needed.",
+    "replaces": null,
+    "fr": "Traduisez sur Weblate, dans votre navigateur. Aucune connaissance en programmation requise."
+  },
+  "supportReportTitle": {
+    "en": "Report a bug or idea",
+    "replaces": null,
+    "fr": "Bug ou suggestion"
+  },
+  "supportReportSubtitle": {
+    "en": "Open an issue on GitHub. Others can see and vote on it.",
+    "replaces": null,
+    "fr": "Ouvrez un ticket sur GitHub. Les autres pourront le voir et voter."
+  },
+  "supportCodeTitle": {
+    "en": "Contribute code",
+    "replaces": null,
+    "fr": "Contribuer au code"
+  },
+  "supportCodeSubtitle": {
+    "en": "Flutter and Dart. Start with the contributing guide.",
+    "replaces": null,
+    "fr": "Flutter et Dart. Commencez par le guide de contribution."
+  },
+  "supportTipTitle": {
+    "en": "Leave a tip",
+    "replaces": null,
+    "fr": "Laisser un pourboire"
+  },
+  "supportTipSubtitle": {
+    "en": "A one-time tip through the store. Unlocks nothing — it just helps.",
+    "replaces": null,
+    "fr": "Un pourboire ponctuel via la boutique d'applications. Il ne débloque rien : il aide, tout simplement."
+  },
+  "supportTipSmall": {
+    "en": "Small tip",
+    "replaces": null,
+    "fr": "Petit"
+  },
+  "supportTipMedium": {
+    "en": "Medium tip",
+    "replaces": null,
+    "fr": "Moyen"
+  },
+  "supportTipLarge": {
+    "en": "Large tip",
+    "replaces": null,
+    "fr": "Grand"
+  },
+  "supportTipThanksTitle": {
+    "en": "Thank you!",
+    "replaces": null,
+    "fr": "Merci !"
+  },
+  "supportTipThanksBody": {
+    "en": "Your {tipName} ({price}) helps keep OpenNutriTracker free.",
+    "replaces": null,
+    "fr": "Votre pourboire ({tipName}, {price}) aide OpenNutriTracker à rester gratuit."
+  },
+  "supportTipLeft": {
+    "en": "You left a tip — thank you!",
+    "replaces": null,
+    "fr": "Vous avez laissé un pourboire, merci !"
+  },
+  "supportTipLoadFailed": {
+    "en": "Couldn't load tips. Tips work in the App Store and Google Play versions of the app.",
+    "replaces": null,
+    "fr": "Impossible de charger les pourboires. Ils fonctionnent dans les versions App Store et Google Play de l'application."
+  },
+  "supportTipPending": {
+    "en": "Your tip is waiting for the payment to go through.",
+    "replaces": null,
+    "fr": "Votre pourboire est en attente de validation du paiement."
+  },
+  "supportTipFailed": {
+    "en": "The tip didn't go through.",
+    "replaces": null,
+    "fr": "Le pourboire n'a pas abouti."
+  },
+  "supportShareLinks": {
+    "en": "App Store: {appStoreUrl}\nGoogle Play: {playStoreUrl}",
+    "replaces": null,
+    "fr": "App Store : {appStoreUrl}\nGoogle Play : {playStoreUrl}"
+  },
+  "calendarPreviousMonthLabel": {
+    "en": "Previous month",
+    "replaces": null,
+    "fr": "Mois précédent"
+  },
+  "calendarNextMonthLabel": {
+    "en": "Next month",
+    "replaces": null,
+    "fr": "Mois suivant"
+  },
+  "removeIngredientLabel": {
+    "en": "Remove ingredient",
+    "replaces": null,
+    "fr": "Retirer l'ingrédient"
+  },
+  "bulkAddSubmitLabel": {
+    "en": "{count, plural, =1{Log 1 item} other{Log {count} items}}",
+    "replaces": "{count, plural, =1{Log 1 item} other{Log {count} items}}",
+    "fr": "{count, plural, =1{Enregistrer 1 élément} other{Enregistrer {count} éléments}}"
+  },
+  "carbsLabelShort": {
+    "en": "c",
+    "replaces": "c",
+    "fr": "G"
+  },
+  "fatLabelShort": {
+    "en": "f",
+    "replaces": "f",
+    "fr": "L"
+  },
+  "proteinLabelShort": {
+    "en": "p",
+    "replaces": "p",
+    "fr": "P"
+  },
+  "recipeTagsLabel": {
+    "en": "Tags",
+    "replaces": "Séparées par des virgules, par ex. « petit-déjeuner, végétalien »",
+    "fr": "Étiquettes"
+  },
+  "recipeTagsHelper": {
+    "en": "Comma-separated, e.g. \"breakfast, vegan\"",
+    "replaces": "Étiquettes",
+    "fr": "Séparées par des virgules, par ex. « petit-déjeuner, végétalien »"
+  },
+  "duplicateRecipeLabel": {
+    "en": "Duplicate",
+    "replaces": "Doublon",
+    "fr": "Dupliquer"
+  },
+  "shareCodeLabel": {
+    "en": "Share code",
+    "replaces": "Code de partage",
+    "fr": "Partager le code"
+  },
+  "shareFoodLabel": {
+    "en": "Share food",
+    "replaces": "Partager un plat",
+    "fr": "Partager l'aliment"
+  },
+  "recipeTotalWeightManualHelper": {
+    "en": "Entered manually, so changing ingredients won't change it.",
+    "replaces": "Cette recette a été saisie manuellement ; par conséquent, modifier les ingrédients n'aura aucune incidence sur celle-ci.",
+    "fr": "Saisi manuellement : modifier les ingrédients ne le changera pas."
+  },
+  "recipeTotalWeightCalculatedHelper": {
+    "en": "Calculated from ingredients. Liquids approximated as 1 ml ≈ 1 g.",
+    "replaces": "Chiffres calculés à partir des ingrédients. Pour les liquides, on considère approximativement que 1 ml ≈ 1 g.",
+    "fr": "Calculé à partir des ingrédients. Pour les liquides, on considère que 1 ml ≈ 1 g."
+  },
+  "bulkAddPhotoDisclosureCommon": {
+    "en": "OpenNutriTracker keeps no copy of its own, and it is never included in your exports.",
+    "replaces": "OpenNutriTracker ne conserve aucune copie de ses propres données, et elles ne sont jamais incluses dans tes exports.",
+    "fr": "OpenNutriTracker n'en garde aucune copie et elle n'est jamais incluse dans vos exportations."
+  },
+  "offDisclaimer": {
+    "en": "The data provided to you by this app are retrieved from the Open Food Facts database. No guarantees can be made for the accuracy, completeness, or reliability of the information provided. The data are provided \"as is\" and the originating source for the data (Open Food Facts) is not liable for any damages arising out of the use of the data.",
+    "replaces": "Le présentoir de données fourni par cette application provient de la base de données Open Food Facts. Aucune garantie n'est donnée quant à l'exactitude, l'exhaustivité ou la fiabilité des informations. Les données sont fournies « en l'état » et la source d'origine (Open Food Facts) ne pourra être tenue responsable des dommages résultant de leur utilisation.",
+    "fr": "Les données fournies par cette application proviennent de la base de données Open Food Facts. Aucune garantie n'est donnée quant à l'exactitude, l'exhaustivité ou la fiabilité des informations. Les données sont fournies « en l'état » et la source d'origine (Open Food Facts) ne pourra être tenue responsable des dommages résultant de leur utilisation."
+  },
+  "policyChangeNoticeBody": {
+    "en": "Nothing the app does has changed. What changed is how much of it we tell you.\n\nServices that were always receiving your searches are now named. There is a new section covering health data, for the workout import you can switch on. And we now disclose the approximate location our food-search backend records alongside a request, and keeps for 24 hours.\n\nYour diary stays on your device, as it always has.",
+    "replaces": "Le fonctionnement de l'application n'a pas changé. Ce qui a changé, c'est la quantité d'informations que nous vous communiquons.\n\nLes services qui ont toujours reçu vos recherches sont désormais clairement identifiés. Une nouvelle section est consacrée aux données de santé, et vous pouvez activer l'importation de vos séances d'entraînement. Nous indiquons désormais également la localisation approximative que notre système d'arrière-plan enregistre lors d'une requête de recherche d'aliments et conserve pendant 24 heures.\n\nVotre journal reste sur votre appareil, comme cela a toujours été le cas.",
+    "fr": "Le fonctionnement de l'application n'a pas changé. Ce qui a changé, c'est la quantité d'informations que nous vous donnons à ce sujet.\n\nLes services qui ont toujours reçu vos recherches sont désormais nommés. Une nouvelle section traite des données de santé, pour l'importation des entraînements que vous pouvez activer. Et nous indiquons maintenant que notre serveur de recherche d'aliments enregistre une localisation approximative avec chaque requête et la conserve 24 heures.\n\nVotre journal reste sur votre appareil, comme toujours."
+  },
+  "diaryNutrientPanelDataDisclaimer": {
+    "en": "Only nutrients tracked on the meals you logged are summed here. A meal missing a value contributes nothing to that nutrient — so these totals may underreport.",
+    "replaces": "Seuls les nutriments suivis dans les repas enregistrés sont additionnés ici. Si un repas ne contient pas une valeur, il ne contribue pas au total de ce nutriment.",
+    "fr": "Seuls les nutriments suivis dans les repas enregistrés sont additionnés ici. Si un repas ne contient pas une valeur, il ne contribue pas au total de ce nutriment. Ces totaux peuvent donc être sous-estimés."
+  },
+  "exportImportCsvRecipesNote": {
+    "en": "CSV keeps your activity, meal log and tracked days. Recipes, favourites and any photos you've attached are JSON-only — switch to JSON if you want them in your backup.",
+    "replaces": "Le format CSV conserve vos activités, votre journal alimentaire et les jours suivis. Les recettes et les photos jointes sont uniquement exportées en JSON ; choisissez ce format si vous souhaitez les sauvegarder.",
+    "fr": "Le format CSV conserve vos activités, votre journal alimentaire et les jours suivis. Les recettes, les favoris et les photos jointes sont uniquement exportés en JSON ; choisissez ce format si vous souhaitez les sauvegarder."
+  },
+  "exportImportErrorUnreadableLabel": {
+    "en": "The selected file could not be read. Choose the .zip backup that OpenNutriTracker exported.",
+    "replaces": "Le fichier sélectionné n'a pas pu être lu. Choisissez la sauvegardeau format .zip exportée par OpenNutriTracker.",
+    "fr": "Le fichier sélectionné n'a pas pu être lu. Choisissez la sauvegarde au format .zip exportée par OpenNutriTracker."
+  },
+  "exportImportErrorWriteFailedLabel": {
+    "en": "The file could not be saved to the chosen location. Try a different folder.",
+    "replaces": "Le fichier n'a pas pu être enrégistré à l'emplacement choisi. Essayer un autre dossier.",
+    "fr": "Le fichier n'a pas pu être enregistré à l'emplacement choisi. Essayez un autre dossier."
+  },
+  "favouritesEmptySubtitle": {
+    "en": "Tap the star on any food or meal to keep it here, ready to log.",
+    "replaces": "Appuie sur l'étoile sur n'importe quel aliment ou repas pour le garder ici, prêt à être entré.",
+    "fr": "Appuyez sur l'étoile d'un aliment ou d'un repas pour le garder ici, prêt à être enregistré."
+  },
+  "sharedMealInvalidCodeLabel": {
+    "en": "Enter a valid shared meal code.",
+    "replaces": "Entrer un code de partage de repas valide.",
+    "fr": "Saisissez un code de partage de repas valide."
+  },
+  "sharedMealUnnamedLabel": {
+    "en": "Unnamed food",
+    "replaces": "Plat sans nom",
+    "fr": "Aliment sans nom"
+  },
+  "noResultsCreateCustomFood": {
+    "en": "Create custom food",
+    "replaces": "Créer un plat personnalisé",
+    "fr": "Créer un aliment personnalisé"
+  },
+  "diarySortByTime": {
+    "en": "Time added",
+    "replaces": "Date d'ajout",
+    "fr": "Heure d'ajout"
+  },
+  "onboardingBlockedActivitySnack": {
+    "en": "Select your activity level to continue",
+    "replaces": "Sélectionner votre niveau d'activité pour continuer",
+    "fr": "Sélectionnez votre niveau d'activité pour continuer"
+  },
+  "onboardingBlockedBodySnack": {
+    "en": "Enter a valid height and weight to continue",
+    "replaces": "Veuillez saisir une taille et un poids valides pour continuer",
+    "fr": "Saisissez une taille et un poids valides pour continuer"
+  },
+  "onboardingBlockedDemoPolicySnack": {
+    "en": "Accept the privacy policy to try the demo",
+    "replaces": "Accepter la politique de vie privée pour essayer la démo",
+    "fr": "Acceptez la politique de confidentialité pour essayer la démo"
+  },
+  "onboardingBlockedPolicySnack": {
+    "en": "Accept the privacy policy to continue",
+    "replaces": "Acceptez la politique de vie privée pour continuer",
+    "fr": "Acceptez la politique de confidentialité pour continuer"
+  },
+  "onboardingBlockedOverviewSnack": {
+    "en": "Some details are missing. Go back and complete the previous steps.",
+    "replaces": "Certains détails sont manquant. Revenez en arrière et complétez les étapes précédentes.",
+    "fr": "Certaines informations sont manquantes. Revenez en arrière et complétez les étapes précédentes."
+  },
+  "onboardingBlockedProfileSnack": {
+    "en": "Select your gender and enter your birthday to continue",
+    "replaces": "Sélectionnez votre genre entrez votre date d'anniversaire pour continuer",
+    "fr": "Sélectionnez votre sexe et saisissez votre date de naissance pour continuer"
+  },
+  "onboardingHealthyRangeSource": {
+    "en": "WHO, BMI 18.5–24.9",
+    "replaces": "OMS, IMC 18.5–24.9",
+    "fr": "OMS, IMC 18,5–24,9"
+  },
+  "onboardingMacrosChangeLaterHint": {
+    "en": "You can change these later in Settings → {category} → {item}.",
+    "replaces": "Vous pouvez changer modifier celles-ci plus tard dans les Paramètres → {category} → {item}.",
+    "fr": "Vous pouvez les modifier plus tard dans Paramètres → {category} → {item}."
+  },
+  "settingsShowAiFeaturesSubtitle": {
+    "en": "Snap meal and AI meal assistance. While off, nothing is sent to an AI model.",
+    "replaces": "Repas « Snap » et assistance IA pour les repas. Lorsque cette fonction est désactivée, aucune donnée n'est transmise au modèle d'IA.",
+    "fr": "Photo de repas et assistance IA pour les repas. Lorsque cette option est désactivée, rien n'est envoyé à un modèle d'IA."
+  },
+  "settingsAiAssistEnabledLabel": {
+    "en": "Use AI assistance",
+    "replaces": "Utiliser l'assitance par IA",
+    "fr": "Utiliser l'assistance par IA"
+  },
+  "settingsFibreGoalDescription": {
+    "en": "Daily fibre target in grams. Default varies by age and gender (21g to 38g).",
+    "replaces": "Objectif quotidien de fibres en grammes. La valeur de référence varie selon l'âge et le genre (21g à 38g).",
+    "fr": "Objectif quotidien de fibres en grammes. La valeur de référence varie selon l'âge et le sexe (21 g à 38 g)."
+  },
+  "aiConsentTitle": {
+    "en": "Before you turn this on",
+    "replaces": "Avant que vous activiez ceci",
+    "fr": "Avant d'activer cette fonction"
+  },
+  "aiConsentOwnServerCheckNote": {
+    "en": "Saving your server's address also asks it which models it offers, and runs one setup check — a fixed example line and a sample photograph of ours, never anything of yours.",
+    "replaces": "Lors de l'enregistrement de l'adresse de votre serveur, le système lui demande également quels modèles il propose et effectue une vérification de configuration : une ligne d'exemple fixe et un échantillon de photo provenant de nos archives, jamais l'un de vos éléments.",
+    "fr": "Lorsque vous enregistrez l'adresse de votre serveur, l'application lui demande aussi quels modèles il propose et effectue une vérification de configuration : une ligne d'exemple fixe et une photo d'exemple fournies par nous, jamais rien qui vienne de vous."
+  },
+  "aiAssistDisclosureOwnServerSecure": {
+    "en": "With an address saved, the text you type on the multi-item add screen, and any photo you choose to read there, is sent to {host} — a server you run. No third party receives it, and the project has no relationship with that machine and can promise nothing about what it keeps. The connection is encrypted.",
+    "replaces": "Une fois l'adresse enregistrée, le texte que vous saisissez sur l'écran d'ajout de plusieurs éléments, ainsi que toute photo que vous choisissez d'y lire, sont envoyés à {host} — un serveur que vous gérez vous-même. Aucun tiers n'y a accès, et le projet n'a aucun lien avec cette machine et ne peut donner aucune garantie quant aux données qu'elle conserve. La connexion est cryptée.",
+    "fr": "Une fois l'adresse enregistrée, le texte que vous saisissez sur l'écran d'ajout de plusieurs éléments, ainsi que toute photo que vous choisissez d'y lire, sont envoyés à {host} — un serveur que vous gérez vous-même. Aucun tiers n'y a accès, et le projet n'a aucun lien avec cette machine et ne peut donner aucune garantie quant aux données qu'elle conserve. La connexion est chiffrée."
+  },
+  "bulkAddCheckAmountLabel": {
+    "en": "Check the unit for this amount",
+    "replaces": "Vérifiez l'unité pour ce montant",
+    "fr": "Vérifiez l'unité de cette quantité"
+  },
+  "bulkAddDefaultAmountLabel": {
+    "en": "Amount not stated",
+    "replaces": "Montant non précisé",
+    "fr": "Quantité non précisée"
+  },
+  "voiceInputStartTooltip": {
+    "en": "Speak your meal",
+    "replaces": "Dites ce que vous voulez manger",
+    "fr": "Dictez votre repas"
+  },
+  "bulkAddModelKeyRejectedLabel": {
+    "en": "AI didn't run: your API key was rejected.",
+    "replaces": "L'IA n'a pas fonctionné : ta clé API a été rejetée.",
+    "fr": "L'IA n'a pas fonctionné : votre clé API a été rejetée."
+  },
+  "bulkAddPhotoUnavailableLabel": {
+    "en": "Turn on AI meal assistance in Settings to read photos",
+    "replaces": "Active l’assistance IA aux repas dans les paramètres pour analyser les photos",
+    "fr": "Activez l'assistance IA pour les repas dans les paramètres pour analyser les photos"
+  },
+  "bulkAddPhotoKeyRejectedLabel": {
+    "en": "Your API key was rejected. Check it in Settings.",
+    "replaces": "Ta clé API a été rejetée. Vérifie-la dans les Paramètres.",
+    "fr": "Votre clé API a été rejetée. Vérifiez-la dans les paramètres."
+  },
+  "bulkAddPhotoCameraFailedLabel": {
+    "en": "Couldn't open the camera. Check camera permission and try again.",
+    "replaces": "Impossible d'ouvrir l'appareil photo. Vérifie l'autorisation de la caméra, puis réessaie.",
+    "fr": "Impossible d'ouvrir l'appareil photo. Vérifiez l'autorisation de la caméra, puis réessayez."
+  },
+  "paHighIntensityIntervalExerciseVigorous": {
+    "en": "vigorous high intensity interval exercise",
+    "replaces": "entraînement fractionné à haute intensité",
+    "fr": "entraînement fractionné à haute intensité (intense)"
+  },
+  "paRugbyNonCompetitive": {
+    "en": "touch rugby",
+    "replaces": "rugby",
+    "fr": "rugby à toucher"
+  },
+  "paAmericanFootballGeneral": {
+    "en": "American football",
+    "replaces": "Football Américain",
+    "fr": "football américain"
+  },
+  "paBoxingBag": {
+    "en": "boxing (punching bag)",
+    "replaces": "Boxe (Sac de frappe)",
+    "fr": "boxe (sac de frappe)"
+  },
+  "paCalisthenicsVigorous": {
+    "en": "calisthenics (vigorous)",
+    "replaces": "Calisthénie (intense)",
+    "fr": "gymnastique au poids du corps (intense)"
+  },
+  "paCalisthenicsVigorousDesc": {
+    "en": "vigorous effort (e.g., pushups, sit-ups, pull-ups, jumping jacks, burpees)",
+    "replaces": "Effort intense (par exemple : pompes, abdominaux, tractions, jumping jacks, burpees)",
+    "fr": "effort intense (par exemple : pompes, abdominaux, tractions, jumping jacks, burpees)"
+  },
+  "paCheerleading": {
+    "en": "cheerleading",
+    "replaces": "pom-pom girl",
+    "fr": "cheerleading (pom-pom)"
+  },
+  "paRopeSkippingGeneral": {
+    "en": "rope skipping",
+    "replaces": "Saut à la corde",
+    "fr": "saut à la corde"
+  },
+  "monounsaturatedFatLabel": {
+    "en": "monounsaturated fat",
+    "replaces": "Graisses mono-insaturées",
+    "fr": "graisses mono-insaturées"
+  },
+  "niacinLabel": {
+    "en": "niacin (B3)",
+    "replaces": "Niacine (B3)",
+    "fr": "niacine (B3)"
+  }
+}
