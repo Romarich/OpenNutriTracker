@@ -7,9 +7,8 @@ import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dar
 /// a custom meal, each with its own id, so an exact id is only the first
 /// test. After it, names are compared loosely: lower case, accents and
 /// punctuation dropped, and one name's words all found in the other's
-/// ("lait" matches "Lait demi-écrémé Lactel"). It errs on the side of
-/// matching: a false "you have it" costs a glance, a false "missing" puts
-/// something on the shopping list the user already owns.
+/// ("lait" matches "Lait demi-écrémé Lactel"), except when the extra words
+/// turn it into another food ("Lait de coco"), see [quality].
 class FoodNameMatcher {
   const FoodNameMatcher();
 
@@ -52,7 +51,32 @@ class FoodNameMatcher {
       ? token.substring(0, token.length - 1)
       : token;
 
+  /// Words that join a food to what qualifies it ("lait *de* coco").
+  static const _linkWords = {'de', 'du', 'des', 'd'};
+
+  /// The tokens before the first link word ("lait" in "lait de coco"), and
+  /// those after it.
+  (Set<String>, Set<String>) _headAndComplement(String? name) {
+    final words = normalize(name).split(' ');
+    final at = words.indexWhere(_linkWords.contains);
+    if (at < 0) return (tokens(name), const {});
+    return (tokens(words.take(at).join(' ')), tokens(words.skip(at).join(' ')));
+  }
+
   bool sameFood(
+    MealEntity? stockedMeal,
+    String stockedName,
+    MealEntity ingredient,
+  ) => quality(stockedMeal, stockedName, ingredient) > 0;
+
+  /// How surely a stocked food is the ingredient: 3 for the same barcode
+  /// or id, 2 for the same words, 1 when one name's words are all in the
+  /// other's, 0 for no match.
+  ///
+  /// "Lait" is not "Lait de coco" and "Pomme" is not "Pommes de terre": when
+  /// the longer name adds a "de …" to the shorter one's words, it names
+  /// another food. "Poulet" still matches "Filet de poulet".
+  int quality(
     MealEntity? stockedMeal,
     String stockedName,
     MealEntity ingredient,
@@ -62,13 +86,20 @@ class FoodNameMatcher {
         code != null &&
         code.isNotEmpty &&
         stockedMeal.code == code) {
-      return true;
+      return 3;
     }
     final a = tokens(stockedName);
     final b = tokens(ingredient.name);
-    if (a.isEmpty || b.isEmpty) return false;
-    final smaller = a.length <= b.length ? a : b;
-    final larger = identical(smaller, a) ? b : a;
-    return larger.containsAll(smaller);
+    if (a.isEmpty || b.isEmpty) return 0;
+    if (a.length == b.length && a.containsAll(b)) return 2;
+    final aIsSmaller = a.length <= b.length;
+    final smaller = aIsSmaller ? a : b;
+    final larger = aIsSmaller ? b : a;
+    if (!larger.containsAll(smaller)) return 0;
+    final (head, complement) = _headAndComplement(
+      aIsSmaller ? ingredient.name : stockedName,
+    );
+    if (complement.isNotEmpty && head.containsAll(smaller)) return 0;
+    return 1;
   }
 }

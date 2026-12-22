@@ -54,8 +54,12 @@ class PlanShoppingUseCase {
       final recipe = recipesById[meal.recipeId];
       if (recipe == null) continue;
       final scaled = _scaled(recipe, meal.batches);
-      // Food past its date by the meal's day can't be counted on.
-      final usable = const PlanFreshness().usableOn(virtual.values, meal.day);
+      // Food past its date by the meal's day (or today, for a meal that
+      // slipped) can't be counted on.
+      final usable = const PlanFreshness().usableOn(
+        virtual.values,
+        meal.day.isBefore(today) ? today : meal.day,
+      );
       final match = _match.matchRecipe(scaled, usable, today);
       for (final missing in match.missing) {
         final food = missing.ingredient.snapshotMeal;
@@ -83,7 +87,12 @@ class PlanShoppingUseCase {
 
   static RecipeEntity _scaled(RecipeEntity recipe, double batches) {
     if (batches == 1) return recipe;
+    final servings = recipe.servingsCount;
     return recipe.copyWith(
+      totalWeightG: recipe.totalWeightG * batches,
+      servingsCount: servings == null
+          ? null
+          : (servings * batches).round().clamp(1, 1 << 20),
       ingredients: [
         for (final i in recipe.ingredients)
           i.copyWith(

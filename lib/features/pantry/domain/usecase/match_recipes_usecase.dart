@@ -1,7 +1,9 @@
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
+import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/recipe_match.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/food_name_matcher.dart';
+import 'package:opennutritracker/features/pantry/domain/usecase/plan_freshness.dart';
 
 /// "What can I cook?": scores every recipe against the stock.
 class MatchRecipesUseCase {
@@ -37,32 +39,33 @@ class MatchRecipesUseCase {
     return matches;
   }
 
+  /// Scores [recipe] against [stock]. Food past its date on [today] does
+  /// not count. Each ingredient draws on what the ones before it left, so
+  /// two ingredients can't both count the same pack.
   RecipeMatch matchRecipe(
     RecipeEntity recipe,
     Iterable<PantryItemEntity> stock,
     DateTime today,
   ) {
+    const freshness = PlanFreshness();
+    final usable = stock.where((s) => !freshness.expiredBy(s, today)).toList();
+    // Grams each weighable row still has for the ingredients to come.
+    final leftG = <String, double>{};
     int? soonest;
     final ingredientMatches = <IngredientMatch>[];
     for (final ingredient in recipe.ingredients) {
-      final rows =
-          stock
-              .where(
-                (s) => _matcher.sameFood(
-                  s.snapshotMeal,
-                  s.name,
-                  ingredient.snapshotMeal,
-                ),
-              )
-              .toList()
-            ..sort(byExpiry);
+      final rows = rowsFor(ingredient.snapshotMeal, usable);
       for (final row in rows) {
         final days = row.daysUntilExpiry(today);
         if (days != null && (soonest == null || days < soonest)) {
           soonest = days;
         }
       }
-      final availability = _availability(ingredient.convertedAmountG, rows);
+      final availability = _availability(
+        ingredient.convertedAmountG,
+        rows,
+        leftG,
+      );
       ingredientMatches.add(
         IngredientMatch(
           ingredient: ingredient,
@@ -79,20 +82,56 @@ class MatchRecipesUseCase {
     );
   }
 
-  _Availability _availability(double neededG, List<PantryItemEntity> rows) {
+  /// The rows that count for [food], surest match first, then soonest to
+  /// expire.
+  List<PantryItemEntity> rowsFor(
+    MealEntity food,
+    Iterable<PantryItemEntity> stock,
+  ) {
+    final scored =
+        [
+          for (final row in stock)
+            if (_matcher.quality(row.snapshotMeal, row.name, food) case final q
+                when q > 0)
+              (row, q),
+        ]..sort((a, b) {
+          final byQuality = b.$2.compareTo(a.$2);
+          return byQuality != 0 ? byQuality : byExpiry(a.$1, b.$1);
+        });
+    return [for (final (row, _) in scored) row];
+  }
+
+  _Availability _availability(
+    double neededG,
+    List<PantryItemEntity> rows,
+    Map<String, double> leftG,
+  ) {
     if (rows.isEmpty) {
       return _Availability(IngredientAvailability.missing, neededG);
     }
-    // A row counted in pieces or portions can't be weighed against the
-    // recipe: having it at all counts as having enough.
-    if (rows.any((r) => !r.unit.isMass) || neededG <= 0) {
+    // A row whose weight can't be told (pieces of an unweighed food):
+    // having it at all counts as having enough.
+    if (rows.any((r) => r.gramsPerUnit == null) || neededG <= 0) {
       return const _Availability(IngredientAvailability.available, 0);
     }
-    final have = rows.fold<double>(0, (sum, r) => sum + r.quantity);
-    if (have + 0.5 >= neededG) {
+    var need = neededG;
+    for (final row in rows) {
+      if (need <= 0) break;
+      final have = leftG[row.id] ?? row.quantity * row.gramsPerUnit!;
+      final take = have < need ? have : need;
+      leftG[row.id] = have - take;
+      need -= take;
+    }
+    if (need <= 0.5) {
       return const _Availability(IngredientAvailability.available, 0);
     }
-    return _Availability(IngredientAvailability.partial, neededG - have);
+    final have = neededG - need;
+    return _Availability(
+      have <= 0
+          ? IngredientAvailability.missing
+          : IngredientAvailability.partial,
+      need,
+    );
   }
 
   /// Soonest date first; rows without a date last.

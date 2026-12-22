@@ -216,10 +216,12 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
+    final initial = _expiresOn ?? now.add(const Duration(days: 3));
+    final yearAgo = now.subtract(const Duration(days: 365));
     final picked = await showDatePicker(
       context: context,
-      initialDate: _expiresOn ?? now.add(const Duration(days: 3)),
-      firstDate: now.subtract(const Duration(days: 365)),
+      initialDate: initial,
+      firstDate: initial.isBefore(yearAgo) ? initial : yearAgo,
       lastDate: now.add(const Duration(days: 365 * 5)),
     );
     if (picked != null) setState(() => _expiresOn = picked);
@@ -227,15 +229,27 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
 
   void _save() {
     final weight = parseAmount(_portionWeight.text);
+    final item = widget.item;
+    // Left as shown, the quantity keeps its exact value (the field rounds
+    // to one decimal).
+    final quantity = _quantity.text == _format(item.quantity)
+        ? item.quantity
+        : parseAmount(_quantity.text);
+    final keptWeight =
+        item.portionWeightG != null &&
+        _portionWeight.text == _format(item.portionWeightG!);
     Navigator.of(context).pop(
-      widget.item.copyWith(
+      item.copyWith(
         name: _name.text.trim(),
-        quantity: parseAmount(_quantity.text),
+        quantity: quantity,
         unit: _unit,
         locationId: _locationId,
         expiresOn: _expiresOn,
         clearExpiresOn: _expiresOn == null,
-        portionWeightG: weight != null && weight > 0 ? weight : null,
+        portionWeightG: keptWeight
+            ? item.portionWeightG
+            : (weight != null && weight > 0 ? weight : null),
+        clearPortionWeight: !keptWeight && (weight == null || weight <= 0),
         readyToEat: _readyToEat,
       ),
     );
