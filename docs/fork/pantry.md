@@ -92,22 +92,15 @@ Le code est dans `lib/features/pantry/data/pantry_backup.dart`, appelé depuis
 `export_data_usecase.dart` et `import_data_usecase.dart` et branché par deux
 lignes dans `locator.dart`. Une nouvelle boîte du module doit y être ajoutée.
 
-## Prêt pour la base partagée à deux (#79)
+## Base partagée à deux
 
-La synchro n'est pas faite, mais le modèle est prévu pour :
+Le stock, les courses, le programme, les emplacements et les recettes peuvent
+être partagés entre plusieurs téléphones : voir [partage.md](partage.md). La
+synchro repose sur trois règles, à garder pour toute nouvelle boîte :
 
-- chaque ligne a un identifiant uuid stable, qui sert aussi de clé Hive ;
+- chaque ligne a un identifiant stable, qui sert aussi de clé Hive ;
 - chaque écriture met à jour `updatedAt` ;
-- une suppression ne supprime pas la ligne : elle remplit `deletedAt`, pour
-  que la suppression puisse voyager vers l'autre téléphone ;
-- `householdId` est réservé pour le foyer (vide = seulement sur ce téléphone) ;
-- les DBO se sérialisent en JSON (`toJson` / `fromJson`), testé ;
-- `PantryRepository.mergeRemoteItems` applique déjà la règle « la modification
-  la plus récente gagne ».
-
-Avec PocketBase, il restera à écrire le client qui pousse les lignes modifiées
-et appelle `mergeRemoteItems` avec celles du serveur. Le journal alimentaire
-reste local.
+- une suppression ne supprime pas la ligne : elle remplit `deletedAt`.
 
 ## Récupérer les nouveautés d'upstream
 
