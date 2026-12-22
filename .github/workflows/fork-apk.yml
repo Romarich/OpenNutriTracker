@@ -110,7 +110,9 @@ jobs:
           base=$(grep '^version:' pubspec.yaml | sed -E 's/version: *([^+]+).*/\1/')
           # versionCode must grow with every build for an update to install
           # over the previous one, whatever upstream's build number is.
-          code=$((100000 + GITHUB_RUN_NUMBER))
+          # 100100, not 100000: test.50 was built by hand as 100050 while
+          # Actions was off, and later runs must still install over it.
+          code=$((100100 + GITHUB_RUN_NUMBER))
           if [ "$GITHUB_REF_NAME" = "main" ]; then
             name="${base}-fork.${GITHUB_RUN_NUMBER}"
             prerelease=false
