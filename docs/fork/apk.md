@@ -21,8 +21,12 @@ reprendre ton historique : export ZIP depuis l'appli officielle
 (Réglages > Exporter), puis import dans ONT Develop.
 
 Chaque build reçoit un numéro de version qui augmente (`versionCode` =
-100000 + numéro du run), donc une nouvelle version s'installe toujours
-par-dessus la précédente.
+100100 + numéro du run), donc une nouvelle version s'installe toujours
+par-dessus la précédente. Les runs 1 à 8 utilisaient 100000. La version
+test.50 (100050) a été compilée hors GitHub le 22/12/2026, quand les
+Actions étaient coupées sur le fork : même clé, même commande
+(`flutter build apk --release --flavor develop`), puis signée avec
+`apksigner`. Si ça se reproduit, garder un numéro entre 100008 et 100100.
 
 ## Mise en place (une seule fois)
 
