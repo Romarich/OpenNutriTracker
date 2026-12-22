@@ -39,7 +39,7 @@ Tout est dans `lib/features/pantry/`, plus :
 
 Choix faits pour que les mises à jour depuis upstream restent faciles :
 
-- **Pas de ligne dans `locator.dart` ni dans `HiveDBProvider`.**
+- **Rien dans `HiveDBProvider`, et seulement la sauvegarde dans `locator.dart`.**
   `PantryModule` ouvre ses boîtes Hive tout seul à la première ouverture de
   l'écran, avec `HiveDBProvider.openScopedBox` (chiffrées comme les autres).
 - **Pas de chaîne dans les fichiers `intl_*.arb`.** Weblate les réécrit en
@@ -52,6 +52,24 @@ Choix faits pour que les mises à jour depuis upstream restent faciles :
 
 Les boîtes (`PantryItemBox`, `PantryShoppingListBox`, `PantryMealPlanBox`) sont globales : elles
 sont partagées par tous les profils du téléphone, comme les recettes.
+
+## Sauvegarde
+
+**Réglages > Exporter** (format JSON) met aussi le stock, les emplacements, les
+courses et le programme dans le zip, dans un seul fichier `fork_pantry.json`.
+**Importer** les restaure. Le format CSV ne les contient pas, comme les recettes.
+
+- À l'import, pour chaque ligne, la version modifiée le plus récemment gagne :
+  une vieille sauvegarde ne fait pas revenir ce qui a été mangé depuis, et
+  importer deux fois le même zip ne change rien.
+- Un zip sans ce fichier (appli officielle, ancienne version du fork)
+  s'importe comme avant. L'appli officielle ignore le fichier.
+- Un fichier illisible fait refuser tout le zip avant la moindre écriture.
+- Les emplacements repliés sont propres au téléphone et ne sont pas exportés.
+
+Le code est dans `lib/features/pantry/data/pantry_backup.dart`, appelé depuis
+`export_data_usecase.dart` et `import_data_usecase.dart` et branché par deux
+lignes dans `locator.dart`. Une nouvelle boîte du module doit y être ajoutée.
 
 ## Prêt pour la base partagée à deux (#79)
 
