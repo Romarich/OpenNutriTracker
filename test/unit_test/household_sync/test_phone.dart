@@ -19,6 +19,7 @@ import 'package:opennutritracker/features/household_sync/household_sync_module.d
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/stock_movement_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 
@@ -77,6 +78,7 @@ class TestPhone {
     final shopping = await open<ShoppingListItemDBO>('shopping');
     final plan = await open<PlannedMealDBO>('plan');
     final locations = await open<StorageLocationDBO>('locations');
+    final movements = await open<StockMovementDBO>('movements');
     final recipeBox = await open<RecipeDBO>('recipes');
     final stateBox = await open<String>('state');
 
@@ -86,6 +88,7 @@ class TestPhone {
       shopping,
       plan,
       locations,
+      movements,
       now: () => DateTime.now().add(phone.clockOffset),
     );
     await pantry.seedLocations();
@@ -107,6 +110,7 @@ class TestPhone {
       itemSource,
       shoppingSource,
       planSource,
+      PantrySyncSource.movements(movements),
     ];
     final engine = HouseholdSyncEngine(
       api: api,
@@ -127,7 +131,7 @@ class TestPhone {
       recipes,
       state,
       stateBox,
-      [items, shopping, plan, locations, recipeBox, stateBox],
+      [items, shopping, plan, locations, movements, recipeBox, stateBox],
       HouseholdSyncController(
         api: api,
         state: state,
@@ -161,13 +165,23 @@ class TestPhone {
   /// Everything shared, in a form two phones can be compared on.
   Map<String, Object?> get contents => {
     for (final i in pantry.getItems())
-      'item ${i.id}': [i.name, i.quantity, i.unit, i.locationId, i.expiresOn],
+      'item ${i.id}': [
+        i.name,
+        i.quantity,
+        i.unit,
+        i.locationId,
+        i.expiresOn,
+        i.openedOn,
+        i.daysAfterOpening,
+      ],
     for (final s in pantry.getShoppingList())
       'shopping ${s.id}': [s.name, s.quantity, s.checked],
     for (final p in pantry.getPlan())
       'plan ${p.id}': [p.recipeId, p.day, p.batches, p.cookedAt],
     for (final l in pantry.getLocations())
       'place ${l.id}': [l.name, l.sortOrder],
+    for (final m in pantry.getMovements())
+      'movement ${m.id}': [m.itemId, m.amount, m.reason],
     for (final r in recipes.getAllRecipes())
       'recipe ${r.id}': [r.name, r.totalWeightG, r.ingredients.length],
   };

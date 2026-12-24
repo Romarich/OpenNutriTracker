@@ -28,6 +28,7 @@ import 'package:opennutritracker/features/home/presentation/screens/import_meal_
 import 'package:opennutritracker/features/home/presentation/widgets/shared_meal_import_dialogs.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/shared_meal_importer.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_diary_link.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class IntakeVerticalList extends StatefulWidget {
@@ -476,12 +477,16 @@ class _IntakeVerticalListState extends State<IntakeVerticalList> {
     // would then debit the incoming profile and leave the outgoing one
     // with the entry in both meals. The refreshes below wait for both,
     // so Home does not reload with the entry in both meals either.
-    await withTrackedDayLockOnProfile(() async {
-      await _mealDetailBloc.addIntake(context, entity.unit,
-          entity.amount.toString(), widget.addMealType.getIntakeType(),
-          entity.meal, entity.dateTime);
-      await _homeBloc.deleteIntakeItem(entity);
-    });
+    // Fork-only: the moved entry keeps what it took from the stock.
+    await PantryDiaryLink.instance.replacing(
+      entity,
+      () => withTrackedDayLockOnProfile(() async {
+        await _mealDetailBloc.addIntake(context, entity.unit,
+            entity.amount.toString(), widget.addMealType.getIntakeType(),
+            entity.meal, entity.dateTime);
+        await _homeBloc.deleteIntakeItem(entity);
+      }),
+    );
 
     // Refresh Home Page
     locator<HomeBloc>().add(const LoadItemsEvent());

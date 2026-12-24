@@ -17,6 +17,7 @@ import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dar
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
 import 'package:opennutritracker/features/meal_detail/util/quick_serving_option.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_log_message.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class MealDetailBottomSheet extends StatefulWidget {
@@ -507,9 +508,14 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
 
     if (!context.mounted) return;
     // Show snackbar and return to dashboard
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(S.of(context).infoAddedIntakeLabel)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        // Fork-only: also says what was taken off the stock.
+        content: Text(
+          withStockChange(context, S.of(context).infoAddedIntakeLabel),
+        ),
+      ),
+    );
     Navigator.of(
       context,
     ).popUntil(namedRouteOrFirst(NavigationOptions.mainRoute));

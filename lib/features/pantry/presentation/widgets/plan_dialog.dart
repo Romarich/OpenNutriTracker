@@ -269,7 +269,7 @@ class _StaleWarning extends StatelessWidget {
                     Text(
                       s.staleRow(
                         row.name,
-                        localizations.formatShortDate(row.expiresOn!),
+                        localizations.formatShortDate(row.goodUntil!),
                       ),
                       style: style,
                     ),

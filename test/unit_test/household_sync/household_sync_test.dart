@@ -110,6 +110,26 @@ void _scenarios(
       expect(await b.controller.members(), hasLength(1));
     });
 
+    test('an opened packet and the history travel', () async {
+      await pair();
+      await a.pantry.saveItem(stock('milk', 'Lait', 1000));
+      await settle();
+      await a.pantry.openItem(
+        a.pantry.getItem('milk')!,
+        on: DateTime(2026, 12, 24),
+        daysAfterOpening: 3,
+      );
+      await b.pantry.setRemaining(b.pantry.getItem('milk')!, 600);
+      await settle();
+      for (final phone in [a, b]) {
+        final milk = phone.pantry.getItem('milk')!;
+        expect(milk.openedOn, DateTime(2026, 12, 24));
+        expect(milk.goodUntil, DateTime(2026, 12, 27));
+        expect(milk.quantity, 600);
+        expect(phone.pantry.getMovements().single.amount, 400);
+      }
+    });
+
     test('adding, editing and deleting travel', () async {
       await pair();
       await a.pantry.saveItem(

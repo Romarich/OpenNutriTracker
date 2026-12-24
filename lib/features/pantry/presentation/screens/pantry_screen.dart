@@ -16,11 +16,14 @@ import 'package:opennutritracker/features/pantry/domain/entity/storage_location_
 import 'package:opennutritracker/features/pantry/pantry_module.dart';
 import 'package:opennutritracker/features/pantry/presentation/cubit/pantry_cubit.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_intake_logger.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_reminders.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
+import 'package:opennutritracker/features/pantry/presentation/screens/pantry_history_screen.dart';
 import 'package:opennutritracker/features/pantry/presentation/screens/pantry_locations_screen.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_cook_tab.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_item_dialog.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_labels.dart';
+import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_open_dialog.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_sheets.dart';
 import 'package:opennutritracker/features/recipes/presentation/widgets/food_search_tab_view.dart';
 import 'package:opennutritracker/features/scanner/scanner_screen.dart';
@@ -111,6 +114,16 @@ class _PantryView extends StatelessWidget {
             title: Text(s.title),
             actions: [
               const HouseholdSyncButton(),
+              Semantics(
+                identifier: 'pantry-history',
+                child: IconButton(
+                  tooltip: s.historyTitle,
+                  icon: const Icon(Icons.history),
+                  onPressed: () => Navigator.of(context).push(
+                    PantryHistoryScreen.route(context.read<PantryCubit>()),
+                  ),
+                ),
+              ),
               Semantics(
                 identifier: 'pantry-manage-places',
                 child: IconButton(
@@ -271,7 +284,7 @@ class _StockTab extends StatelessWidget {
       final key = known.contains(item.locationId) ? item.locationId : null;
       (byPlace[key] ??= []).add(item);
     }
-    final rows = <Widget>[];
+    final rows = <Widget>[_OpenedWarning(items: state.items, today: today)];
     for (final MapEntry(key: id, value: items) in byPlace.entries) {
       final location = id == null ? null : state.location(id);
       final folded = state.collapsed.contains(id ?? '');
@@ -294,6 +307,69 @@ class _StockTab extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 96),
         children: rows,
+      ),
+    );
+  }
+}
+
+/// The opened food to finish in the next two days, or already past it.
+/// Shows nothing when there is none.
+class _OpenedWarning extends StatelessWidget {
+  final List<PantryItemEntity> items;
+  final DateTime today;
+
+  const _OpenedWarning({required this.items, required this.today});
+
+  @override
+  Widget build(BuildContext context) {
+    final soon = [
+      for (final item in items)
+        if (item.isOpened && item.quantity > 0)
+          if (item.daysUntilExpiry(today) case final days? when days <= 2)
+            (item, days),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
+    if (soon.isEmpty) return const SizedBox.shrink();
+    final s = PantryStrings.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final urgent = soon.first.$2 <= 1;
+    final color = urgent ? scheme.onErrorContainer : scheme.onTertiaryContainer;
+    return Semantics(
+      identifier: 'pantry-opened-warning',
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(
+          Dimens.spacing16,
+          Dimens.spacing12,
+          Dimens.spacing16,
+          0,
+        ),
+        padding: const EdgeInsets.all(Dimens.spacing12),
+        decoration: BoxDecoration(
+          color: urgent ? scheme.errorContainer : scheme.tertiaryContainer,
+          borderRadius: BorderRadius.circular(Dimens.spacing12),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.warning_amber_rounded, color: color),
+            const SizedBox(width: Dimens.spacing8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.eatSoonHeader,
+                    style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                  ),
+                  for (final (item, days) in soon)
+                    Text(
+                      s.openedWarning(item.name, days),
+                      style: TextStyle(color: color),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -388,12 +464,31 @@ class _StockTile extends StatelessWidget {
             : Icons.shopping_basket_outlined,
       ),
       title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        item.isPrepared
-            ? '${s.preparedDish} · ${s.amount(item.quantity, item.unit)}'
-            : s.amount(item.quantity, item.unit),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              if (item.isPrepared) s.preparedDish,
+              s.remaining(item),
+              if (item.openedOn case final opened?)
+                s.openedOn(
+                  MaterialLocalizations.of(context).formatShortMonthDay(opened),
+                ),
+            ].join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (item.fullness case final left? when left <= 0.995)
+            Padding(
+              padding: const EdgeInsets.only(top: Dimens.spacing4),
+              child: LinearProgressIndicator(
+                value: left,
+                minHeight: 4,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+        ],
       ),
       trailing: days == null
           ? null
@@ -410,9 +505,10 @@ class _StockTile extends StatelessWidget {
     final cubit = context.read<PantryCubit>();
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
           children: [
             ListTile(
               title: Text(
@@ -431,6 +527,39 @@ class _StockTile extends StatelessWidget {
                   onTap: () => Navigator.of(ctx).pop('eat'),
                 ),
               ),
+            Semantics(
+              identifier: 'pantry-item-take-out',
+              child: ListTile(
+                leading: const Icon(Icons.group_outlined),
+                title: Text(s.takeOut),
+                onTap: () => Navigator.of(ctx).pop('takeOut'),
+              ),
+            ),
+            if (!item.isPrepared && !item.isOpened)
+              Semantics(
+                identifier: 'pantry-item-open',
+                child: ListTile(
+                  leading: const Icon(Icons.lock_open_outlined),
+                  title: Text(s.markOpened),
+                  onTap: () => Navigator.of(ctx).pop('open'),
+                ),
+              ),
+            Semantics(
+              identifier: 'pantry-item-remaining',
+              child: ListTile(
+                leading: const Icon(Icons.battery_4_bar),
+                title: Text(s.fixRemaining),
+                onTap: () => Navigator.of(ctx).pop('remaining'),
+              ),
+            ),
+            Semantics(
+              identifier: 'pantry-item-history',
+              child: ListTile(
+                leading: const Icon(Icons.history),
+                title: Text(s.history),
+                onTap: () => Navigator.of(ctx).pop('history'),
+              ),
+            ),
             Semantics(
               identifier: 'pantry-item-edit',
               child: ListTile(
@@ -459,6 +588,35 @@ class _StockTile extends StatelessWidget {
         final messenger = ScaffoldMessenger.of(context);
         await cubit.eat(item, choice.amount, choice.type);
         messenger.showSnackBar(SnackBar(content: Text(s.logged)));
+      case 'takeOut':
+        final amount = await showTakeOutDialog(context, item);
+        if (amount == null || !context.mounted) return;
+        final messenger = ScaffoldMessenger.of(context);
+        await cubit.takeWithoutLogging(item, amount);
+        messenger.showSnackBar(SnackBar(content: Text(s.takenOut)));
+      case 'open':
+        final choice = await showOpenDialog(context, item);
+        if (choice == null) return;
+        await cubit.open(
+          item,
+          on: choice.on,
+          daysAfterOpening: choice.daysAfterOpening,
+          quantity: choice.quantity,
+        );
+        if (choice.daysAfterOpening != null) {
+          await PantryReminders.askPermission();
+        }
+      case 'remaining':
+        final left = await showRemainingDialog(context, item);
+        if (left != null) await cubit.setRemaining(item, left);
+      case 'history':
+        await Navigator.of(context).push(
+          PantryHistoryScreen.route(
+            cubit,
+            itemId: item.id,
+            itemName: item.name,
+          ),
+        );
       case 'edit':
         final saved = await showPantryItemDialog(
           context,

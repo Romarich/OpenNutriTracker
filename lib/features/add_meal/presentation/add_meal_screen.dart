@@ -37,6 +37,7 @@ import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart'
 import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
 import 'package:opennutritracker/features/meal_detail/util/hydrate_off_meal.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_log_message.dart';
 import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/features/scanner/util/barcode_check_digit.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -1050,9 +1051,14 @@ class _AddMealScreenState extends State<AddMealScreen> {
     }
     if (!mounted) return;
     _logTray.clear();
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(S.of(context).infoAddedIntakeLabel)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        // Fork-only: also says what was taken off the stock.
+        content: Text(
+          withStockChange(context, S.of(context).infoAddedIntakeLabel),
+        ),
+      ),
+    );
     Navigator.of(
       context,
     ).popUntil(namedRouteOrFirst(NavigationOptions.mainRoute));

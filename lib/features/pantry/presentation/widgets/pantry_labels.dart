@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/stock_movement_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/storage_location_entity.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
 
@@ -42,12 +43,24 @@ extension PantryLabels on PantryStrings {
     IntakeTypeEntity.snack => snack,
   };
 
-  String amount(double quantity, PantryUnit unit) {
-    final n = quantity == quantity.roundToDouble()
-        ? quantity.toStringAsFixed(0)
-        : quantity.toStringAsFixed(1);
-    return '$n ${unitLabel(unit)}';
+  String reasonLabel(StockMovementReason reason) => switch (reason) {
+    StockMovementReason.diary => reasonDiary,
+    StockMovementReason.other => reasonOther,
+    StockMovementReason.cooked => reasonCooked,
+    StockMovementReason.corrected => reasonCorrected,
+  };
+
+  /// "750 ml", or "750 ml sur 1000 ml" once some of it is gone.
+  String remaining(PantryItemEntity item) {
+    final left = amount(item.quantity, item.unit);
+    final fullness = item.fullness;
+    return fullness == null || fullness > 0.995
+        ? left
+        : outOf(left, amount(item.fullQuantity!, item.unit));
   }
+
+  String amount(double quantity, PantryUnit unit) =>
+      '${formatAmount(quantity)} ${unitLabel(unit)}';
 }
 
 IconData locationIcon(StorageLocationEntity? location) =>
@@ -69,6 +82,10 @@ Color? expiryColor(BuildContext context, int? days) {
   if (days <= 2) return Colors.orange.shade700;
   return null;
 }
+
+/// At most one decimal, none for a whole number.
+String formatAmount(double v) =>
+    v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1);
 
 /// Parses "1,5" as well as "1.5".
 double? parseAmount(String text) =>

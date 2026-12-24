@@ -4,6 +4,7 @@ import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entit
 import 'package:opennutritracker/features/pantry/domain/entity/storage_location_entity.dart';
 import 'package:opennutritracker/features/pantry/presentation/pantry_strings.dart';
 import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_labels.dart';
+import 'package:opennutritracker/features/pantry/presentation/widgets/pantry_open_dialog.dart';
 
 /// Add or edit one stocked item. Returns the edited item, or null when
 /// cancelled.
@@ -35,35 +36,44 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
   late String _locationId;
   DateTime? _expiresOn;
   late bool _readyToEat;
+  DateTime? _openedOn;
+  late final TextEditingController _daysAfterOpening;
 
   @override
   void initState() {
     super.initState();
     final item = widget.item;
     _name = TextEditingController(text: item.name);
-    _quantity = TextEditingController(text: _format(item.quantity));
+    _quantity = TextEditingController(text: formatAmount(item.quantity));
     _portionWeight = TextEditingController(
-      text: item.portionWeightG == null ? '' : _format(item.portionWeightG!),
+      text: item.portionWeightG == null
+          ? ''
+          : formatAmount(item.portionWeightG!),
     );
     _unit = item.unit;
     _locationId = item.locationId;
     _expiresOn = item.expiresOn;
     _readyToEat = item.readyToEat;
+    _openedOn = item.openedOn;
+    _daysAfterOpening = TextEditingController(
+      text: item.daysAfterOpening?.toString() ?? '',
+    );
   }
-
-  static String _format(double v) =>
-      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
   @override
   void dispose() {
     _name.dispose();
     _quantity.dispose();
     _portionWeight.dispose();
+    _daysAfterOpening.dispose();
     super.dispose();
   }
 
   bool get _valid =>
-      _name.text.trim().isNotEmpty && (parseAmount(_quantity.text) ?? 0) > 0;
+      _name.text.trim().isNotEmpty &&
+      (parseAmount(_quantity.text) ?? 0) > 0 &&
+      (_daysAfterOpening.text.trim().isEmpty ||
+          parseDays(_daysAfterOpening.text) != null);
 
   @override
   Widget build(BuildContext context) {
@@ -195,6 +205,61 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
                   ),
               ],
             ),
+            if (!isPrepared) ...[
+              const SizedBox(height: Dimens.spacing8),
+              Semantics(
+                identifier: 'pantry-item-days-after-opening',
+                child: DaysAfterOpeningField(
+                  controller: _daysAfterOpening,
+                  onChanged: () => setState(() {}),
+                ),
+              ),
+              const SizedBox(height: Dimens.spacing16),
+              Text(
+                s.openedOnLabel,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      identifier: 'pantry-item-opened',
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          alignment: Alignment.centerLeft,
+                        ),
+                        icon: const Icon(Icons.lock_open_outlined),
+                        label: Text(
+                          _openedOn == null
+                              ? s.notOpened
+                              : localizations.formatMediumDate(_openedOn!),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onPressed: () async {
+                          final picked = await pickOpenedDate(
+                            context,
+                            _openedOn ?? DateTime.now(),
+                          );
+                          if (picked != null) {
+                            setState(() => _openedOn = picked);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                  if (_openedOn != null)
+                    Semantics(
+                      identifier: 'pantry-item-opened-clear',
+                      child: IconButton(
+                        tooltip: s.notOpened,
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(() => _openedOn = null),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -232,12 +297,12 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
     final item = widget.item;
     // Left as shown, the quantity keeps its exact value (the field rounds
     // to one decimal).
-    final quantity = _quantity.text == _format(item.quantity)
+    final quantity = _quantity.text == formatAmount(item.quantity)
         ? item.quantity
         : parseAmount(_quantity.text);
     final keptWeight =
         item.portionWeightG != null &&
-        _portionWeight.text == _format(item.portionWeightG!);
+        _portionWeight.text == formatAmount(item.portionWeightG!);
     Navigator.of(context).pop(
       item.copyWith(
         name: _name.text.trim(),
@@ -251,6 +316,10 @@ class _PantryItemDialogState extends State<_PantryItemDialog> {
             : (weight != null && weight > 0 ? weight : null),
         clearPortionWeight: !keptWeight && (weight == null || weight <= 0),
         readyToEat: _readyToEat,
+        openedOn: _openedOn,
+        clearOpenedOn: _openedOn == null,
+        daysAfterOpening: parseDays(_daysAfterOpening.text),
+        clearDaysAfterOpening: _daysAfterOpening.text.trim().isEmpty,
       ),
     );
   }

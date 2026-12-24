@@ -20,6 +20,7 @@ import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_diary_link.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -150,7 +151,10 @@ class _QuickAddBottomSheetState extends State<QuickAddBottomSheet> {
       // The entry and its row together, so no reconciliation counts the
       // entry before the row has it (#1317).
       final saved = await withTrackedDayLockOnProfile(() async {
-        await locator<AddIntakeUsecase>().addIntake(intake);
+        // Fork-only: a quick entry has no real weight to take off the stock.
+        await PantryDiaryLink.withoutTaking(
+          () => locator<AddIntakeUsecase>().addIntake(intake),
+        );
         await _updateTrackedDay(intake);
         return true;
       });

@@ -5,6 +5,7 @@ import 'package:opennutritracker/features/household_sync/domain/row_merge.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/stock_movement_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 
 /// Shares one of the pantry boxes. They all hold rows keyed by id, with
@@ -39,7 +40,7 @@ class PantrySyncSource<T extends HiveObject> extends SyncSource {
         kind: 'pantry_item',
         policy: const MergePolicy(
           groups: [
-            {'quantity', 'unit', 'portionWeightG'},
+            {'quantity', 'unit', 'portionWeightG', 'fullQuantity'},
           ],
           addsUpQuantities: true,
         ),
@@ -70,6 +71,16 @@ class PantrySyncSource<T extends HiveObject> extends SyncSource {
         toJson: (row) => row.toJson(),
         fromJson: PlannedMealDBO.fromJson,
       );
+
+  static PantrySyncSource<StockMovementDBO> movements(
+    Box<StockMovementDBO> box,
+  ) => PantrySyncSource(
+    kind: 'stock_movement',
+    policy: const MergePolicy(),
+    box: box,
+    toJson: (row) => row.toJson(),
+    fromJson: StockMovementDBO.fromJson,
+  );
 
   static PantrySyncSource<StorageLocationDBO> locations(
     Box<StorageLocationDBO> box,

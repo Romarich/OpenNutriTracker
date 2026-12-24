@@ -39,6 +39,46 @@ quantité complétée, et les articles cochés (dans le caddie) comptent. Sur la
 fiche d'une recette et dans Cuisiner, chaque ingrédient dit s'il est en stock
 et où, ou s'il est déjà dans les courses.
 
+## Aliments ouverts
+
+Toucher un article, puis **Je l'ai ouvert** : on donne la date et le nombre de
+jours pendant lequel il se garde une fois ouvert (c'est écrit sur
+l'emballage). Sa date limite devient la plus proche entre la date imprimée et
+« ouvert le » + ce nombre de jours, partout où le stock regarde une date :
+tri, recettes proposées, programme. L'appli retient le nombre de jours par
+aliment et le remet au prochain achat ; on peut aussi le remplir d'avance dans
+« Modifier ».
+
+- S'il y a plusieurs paquets (3 bouteilles), un seul est ouvert et le reste
+  devient un article à part, non ouvert.
+- Prendre dans un paquet fermé l'ouvre tout seul, si on sait combien de temps
+  il se garde.
+- Un encadré en haut du stock liste ce qui est ouvert et à finir dans les deux
+  jours. Une notification part à 9 h la veille du dernier jour, et le jour
+  même (`pantry_reminders.dart`, planifiées sur le téléphone).
+
+## Ce qui reste
+
+Chaque article garde sa quantité pleine (`fullQuantity`) : une barre montre ce
+qui reste. La quantité baisse :
+
+- **en ajoutant l'aliment au journal**, par n'importe quel écran
+  (`pantry_diary_link.dart`, appelé par les trois cas d'usage
+  Add/Update/DeleteIntake). Seule une correspondance sûre compte : même
+  code-barres ou même recette, ou même nom. Supprimer ou corriger l'entrée
+  remet ou reprend la différence (jusqu'à 7 jours après). La saisie rapide
+  (calories seules) ne retire rien, ni un repas daté d'avant l'arrivée de
+  l'aliment ;
+- **sans le journal**, avec « Retirer sans l'ajouter au journal » (invités,
+  perte) ;
+- **en cuisinant** une recette.
+
+« Corriger ce qui reste » recale le compte (vide, ¼, ½, ¾, plein, ou une
+valeur). L'icône horloge ouvre l'historique, où chaque ligne peut être remise
+dans le stock. L'historique (`PantryMovementBox`, type Hive 154) est exporté et
+partagé avec l'autre téléphone, sans dire qui a mangé quoi ; le journal, lui,
+ne quitte pas le téléphone.
+
 ## Où est le code
 
 Tout est dans `lib/features/pantry/`, plus :
@@ -47,24 +87,31 @@ Tout est dans `lib/features/pantry/`, plus :
 - une ligne « Depuis le stock » dans `lib/core/presentation/widgets/add_item_bottom_sheet.dart` ;
 - une icône « Planifier » et le bloc « Dans ton stock » dans `lib/features/recipes/presentation/screens/recipe_detail_screen.dart` ;
 - la pastille Stock dans `lib/features/add_meal/presentation/add_meal_screen.dart` (une valeur d'enum, un cas, une pastille) ;
+- le lien avec le journal : un paramètre `stock` dans les cas d'usage
+  Add/Update/DeleteIntake (branché dans `locator.dart`), et quelques lignes
+  « Fork-only » dans `quick_add_bottom_sheet.dart`, `intake_vertical_list.dart`,
+  `meal_detail_bottom_sheet.dart`, `add_meal_screen.dart` et
+  `bulk_add_screen.dart` ;
+- une ligne dans `lib/main.dart` pour les rappels ;
 - les lignes générées dans `lib/hive_registrar.g.dart` ;
 - les tests dans `test/unit_test/pantry/` et `test/widget_test/pantry/`.
 
 Choix faits pour que les mises à jour depuis upstream restent faciles :
 
-- **Rien dans `HiveDBProvider`, et seulement la sauvegarde dans `locator.dart`.**
+- **Rien dans `HiveDBProvider`, et seulement la sauvegarde et le lien avec le
+  journal dans `locator.dart`.**
   `PantryModule` ouvre ses boîtes Hive tout seul à la première ouverture de
   l'écran, avec `HiveDBProvider.openScopedBox` (chiffrées comme les autres).
 - **Pas de chaîne dans les fichiers `intl_*.arb`.** Weblate les réécrit en
   amont plusieurs fois par semaine. Les textes sont dans
   `presentation/pantry_strings.dart`, en français et en anglais.
-- **Identifiants Hive 150 à 153**, loin de ceux d'upstream (0 à 23 en
+- **Identifiants Hive 150 à 154**, loin de ceux d'upstream (0 à 23 en
   décembre 2026), pour qu'un nouveau type upstream ne tombe jamais sur le même
   numéro. Pas 200 ni 201 : `Hive.initFlutter` y enregistre ses propres
   adaptateurs (couleur et heure), et l'appli plante au démarrage.
 
 Les boîtes (`PantryItemBox`, `PantryShoppingListBox`, `PantryMealPlanBox`,
-`PantryLocationBox`) sont globales : elles sont partagées par tous les profils
+`PantryLocationBox`, `PantryMovementBox`) sont globales : elles sont partagées par tous les profils
 du téléphone, comme les recettes. `PantryViewPrefsBox` garde seulement les
 emplacements repliés de ce téléphone ; elle n'est ni exportée ni
 synchronisée.

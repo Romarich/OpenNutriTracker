@@ -33,12 +33,27 @@ Future<EatChoice?> showEatDialog(
   builder: (_) => _EatDialog(item: item, initialType: initialType),
 );
 
+/// Asks how much of [item] to take out without logging it.
+Future<double?> showTakeOutDialog(
+  BuildContext context,
+  PantryItemEntity item,
+) async {
+  final choice = await showDialog<EatChoice>(
+    context: context,
+    builder: (_) => _EatDialog(item: item, logs: false),
+  );
+  return choice?.amount;
+}
+
 class _EatDialog extends StatefulWidget {
   final PantryItemEntity item;
 
   final IntakeTypeEntity? initialType;
 
-  const _EatDialog({required this.item, this.initialType});
+  /// Whether what is taken goes to the diary, which needs a meal.
+  final bool logs;
+
+  const _EatDialog({required this.item, this.initialType, this.logs = true});
 
   @override
   State<_EatDialog> createState() => _EatDialogState();
@@ -86,7 +101,7 @@ class _EatDialogState extends State<_EatDialog> {
   Widget build(BuildContext context) {
     final s = PantryStrings.of(context);
     return AlertDialog(
-      title: Text(s.eatTitle),
+      title: Text(widget.logs ? s.eatTitle : s.takeOut),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,24 +129,29 @@ class _EatDialogState extends State<_EatDialog> {
               onChanged: (_) => setState(() {}),
             ),
           ),
-          const SizedBox(height: Dimens.spacing16),
-          Text(s.mealType, style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: Dimens.spacing8),
-          Wrap(
-            spacing: Dimens.spacing8,
-            runSpacing: Dimens.spacing4,
-            children: [
-              for (final t in IntakeTypeEntity.values)
-                Semantics(
-                  identifier: 'pantry-eat-type-${t.name}',
-                  child: ChoiceChip(
-                    label: Text(s.intakeLabel(t)),
-                    selected: _type == t,
-                    onSelected: (_) => setState(() => _type = t),
+          if (widget.logs) ...[
+            const SizedBox(height: Dimens.spacing16),
+            Text(s.mealType, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: Dimens.spacing8),
+            Wrap(
+              spacing: Dimens.spacing8,
+              runSpacing: Dimens.spacing4,
+              children: [
+                for (final t in IntakeTypeEntity.values)
+                  Semantics(
+                    identifier: 'pantry-eat-type-${t.name}',
+                    child: ChoiceChip(
+                      label: Text(s.intakeLabel(t)),
+                      selected: _type == t,
+                      onSelected: (_) => setState(() => _type = t),
+                    ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+          ] else ...[
+            const SizedBox(height: Dimens.spacing12),
+            Text(s.takeOutHint, style: Theme.of(context).textTheme.bodySmall),
+          ],
         ],
       ),
       actions: [

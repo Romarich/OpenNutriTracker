@@ -38,6 +38,7 @@ import 'package:opennutritracker/features/add_activity/presentation/add_activity
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/household_sync/household_sync_module.dart';
 import 'package:opennutritracker/features/onboarding/onboarding_screen.dart';
+import 'package:opennutritracker/features/pantry/presentation/pantry_reminders.dart';
 import 'package:opennutritracker/features/fasting/presentation/fasting_screen.dart';
 import 'package:opennutritracker/features/profile/presentation/screens/manage_profiles_screen.dart';
 import 'package:opennutritracker/features/profile/presentation/weight_history_screen.dart';
@@ -109,6 +110,8 @@ Future<void> _bootstrapApp() async {
   unawaited(locator<AiCredentialStorage>().isHidden());
   // Fork-only: stock and recipes shared between two phones.
   unawaited(HouseholdSyncModule.start());
+  // Fork-only: warns when opened food is about to go off.
+  unawaited(PantryReminders.start());
 
   final isUserInitialized = await locator<UserDataSource>().hasUserData();
   final configRepo = locator<ConfigRepository>();

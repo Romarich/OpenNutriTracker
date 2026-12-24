@@ -4,6 +4,7 @@ import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/stock_movement_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_view_prefs.dart';
@@ -22,6 +23,7 @@ class PantryModule {
   static const shoppingBoxName = 'PantryShoppingListBox';
   static const planBoxName = 'PantryMealPlanBox';
   static const locationBoxName = 'PantryLocationBox';
+  static const movementBoxName = 'PantryMovementBox';
   static const viewPrefsBoxName = 'PantryViewPrefsBox';
 
   static Future<PantryRepository>? _repository;
@@ -67,7 +69,17 @@ class PantryModule {
       locationBoxName,
       '',
     );
-    final repository = PantryRepository(items, shopping, plan, locations);
+    final movements = await db.openScopedBox<StockMovementDBO>(
+      movementBoxName,
+      '',
+    );
+    final repository = PantryRepository(
+      items,
+      shopping,
+      plan,
+      locations,
+      movements,
+    );
     await repository.seedLocations();
     return repository;
   }

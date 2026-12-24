@@ -32,13 +32,16 @@ class PantryItemDBOAdapter extends TypeAdapter<PantryItemDBO> {
       deletedAt: fields[12] as DateTime?,
       householdId: fields[13] as String?,
       readyToEat: fields[14] as bool?,
+      openedOn: fields[15] as DateTime?,
+      daysAfterOpening: (fields[16] as num?)?.toInt(),
+      fullQuantity: (fields[17] as num?)?.toDouble(),
     );
   }
 
   @override
   void write(BinaryWriter writer, PantryItemDBO obj) {
     writer
-      ..writeByte(15)
+      ..writeByte(18)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -68,7 +71,13 @@ class PantryItemDBOAdapter extends TypeAdapter<PantryItemDBO> {
       ..writeByte(13)
       ..write(obj.householdId)
       ..writeByte(14)
-      ..write(obj.readyToEat);
+      ..write(obj.readyToEat)
+      ..writeByte(15)
+      ..write(obj.openedOn)
+      ..writeByte(16)
+      ..write(obj.daysAfterOpening)
+      ..writeByte(17)
+      ..write(obj.fullQuantity);
   }
 
   @override
@@ -109,6 +118,11 @@ PantryItemDBO _$PantryItemDBOFromJson(Map<String, dynamic> json) =>
           : DateTime.parse(json['deletedAt'] as String),
       householdId: json['householdId'] as String?,
       readyToEat: json['readyToEat'] as bool?,
+      openedOn: json['openedOn'] == null
+          ? null
+          : DateTime.parse(json['openedOn'] as String),
+      daysAfterOpening: (json['daysAfterOpening'] as num?)?.toInt(),
+      fullQuantity: (json['fullQuantity'] as num?)?.toDouble(),
     );
 
 Map<String, dynamic> _$PantryItemDBOToJson(PantryItemDBO instance) =>
@@ -128,4 +142,7 @@ Map<String, dynamic> _$PantryItemDBOToJson(PantryItemDBO instance) =>
       'deletedAt': instance.deletedAt?.toIso8601String(),
       'householdId': instance.householdId,
       'readyToEat': instance.readyToEat,
+      'openedOn': instance.openedOn?.toIso8601String(),
+      'daysAfterOpening': instance.daysAfterOpening,
+      'fullQuantity': instance.fullQuantity,
     };

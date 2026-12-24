@@ -15,6 +15,7 @@ import 'package:opennutritracker/features/household_sync/household_sync_controll
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/stock_movement_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 import 'package:opennutritracker/features/pantry/pantry_module.dart';
 import 'package:opennutritracker/features/recipes/presentation/bloc/recipes_bloc.dart';
@@ -107,12 +108,18 @@ class HouseholdSyncModule {
         '',
       ),
     );
+    final movements = PantrySyncSource.movements(
+      await db.openScopedBox<StockMovementDBO>(
+        PantryModule.movementBoxName,
+        '',
+      ),
+    );
     final recipes = RecipeSyncSource(
       locator<RecipeDataSource>(),
       delete: locator<DeleteRecipeUseCase>().delete,
     );
 
-    final sources = [locations, recipes, items, shopping, plan];
+    final sources = [locations, recipes, items, shopping, plan, movements];
     final api = HouseholdApi();
     final controller = HouseholdSyncController(
       api: api,
