@@ -140,14 +140,17 @@ class MatchRecipesUseCase {
     );
   }
 
-  /// Soonest date first; rows without a date last.
+  /// Soonest date first; rows without a date last. On a tie, the opened one
+  /// first.
   static int byExpiry(PantryItemEntity a, PantryItemEntity b) {
-    final ea = a.expiresOn;
-    final eb = b.expiresOn;
-    if (ea == null && eb == null) return a.createdAt.compareTo(b.createdAt);
-    if (ea == null) return 1;
-    if (eb == null) return -1;
-    return ea.compareTo(eb);
+    final ea = a.goodUntil;
+    final eb = b.goodUntil;
+    if (ea != null && eb == null) return -1;
+    if (ea == null && eb != null) return 1;
+    final byDate = ea == null ? 0 : ea.compareTo(eb!);
+    if (byDate != 0) return byDate;
+    if (a.isOpened != b.isOpened) return a.isOpened ? -1 : 1;
+    return ea == null ? a.createdAt.compareTo(b.createdAt) : 0;
   }
 }
 

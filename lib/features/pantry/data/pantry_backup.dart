@@ -5,13 +5,14 @@ import 'package:opennutritracker/core/utils/user_image_storage.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/stock_movement_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/pantry_module.dart';
 
 /// The pantry's share of the app's JSON backup: one extra file in the zip
 /// Settings → Export writes, holding the stock, the storage places, the
-/// shopping list and the meal plan. Which places are folded is this phone's
+/// shopping list, the meal plan and the history. Which places are folded is this phone's
 /// own business and stays out.
 ///
 /// One file rather than four so upstream's export and import code only
@@ -43,6 +44,9 @@ class PantryBackup {
         'items': [for (final row in items) row.toJson()],
         'shopping': [for (final row in shopping) row.toJson()],
         'plan': [for (final row in repository.allPlanRows()) row.toJson()],
+        'movements': [
+          for (final row in repository.allMovementRows()) row.toJson(),
+        ],
       }),
     );
     archive.addFile(ArchiveFile(fileName, bytes.length, bytes));
@@ -89,6 +93,7 @@ class PantryBackup {
       rows('items', PantryItemDBO.fromJson),
       rows('shopping', ShoppingListItemDBO.fromJson),
       rows('plan', PlannedMealDBO.fromJson),
+      rows('movements', StockMovementDBO.fromJson),
     );
   }
 
@@ -102,6 +107,7 @@ class PantryBackup {
     await repository.mergeRemoteItems(data.items);
     await repository.mergeRemoteShopping(data.shopping);
     await repository.mergeRemotePlan(data.plan);
+    await repository.mergeRemoteMovements(data.movements);
   }
 }
 
@@ -111,5 +117,14 @@ class PantryBackupData {
   final List<ShoppingListItemDBO> shopping;
   final List<PlannedMealDBO> plan;
 
-  const PantryBackupData(this.locations, this.items, this.shopping, this.plan);
+  /// Empty in a backup made before the history existed.
+  final List<StockMovementDBO> movements;
+
+  const PantryBackupData(
+    this.locations,
+    this.items,
+    this.shopping,
+    this.plan, [
+    this.movements = const [],
+  ]);
 }

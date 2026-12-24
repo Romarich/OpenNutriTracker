@@ -7,7 +7,7 @@ proche de l'issue upstream
 
 | Partagé | Reste sur chaque téléphone |
 | ------- | -------------------------- |
-| Stock et emplacements | Journal, eau, jeûne, activités |
+| Stock, son historique et emplacements | Journal, eau, jeûne, activités |
 | Liste de courses | Poids, profil, objectifs |
 | Programme des repas | Aliments personnalisés, favoris |
 | Recettes, avec leur photo | Réglages, emplacements repliés |

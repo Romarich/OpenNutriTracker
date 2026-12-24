@@ -49,6 +49,15 @@ class PantryItemEntity extends Equatable {
   /// Can be eaten as it is, without cooking (see [eatsAsIs]).
   final bool readyToEat;
 
+  /// The day the packet was opened, null while it is closed.
+  final DateTime? openedOn;
+
+  /// How many days it keeps once opened. Can be known before opening.
+  final int? daysAfterOpening;
+
+  /// The quantity when full, in [unit].
+  final double? fullQuantity;
+
   const PantryItemEntity({
     required this.id,
     required this.kind,
@@ -65,6 +74,9 @@ class PantryItemEntity extends Equatable {
     this.deletedAt,
     this.householdId,
     this.readyToEat = false,
+    this.openedOn,
+    this.daysAfterOpening,
+    this.fullQuantity,
   });
 
   bool get isDeleted => deletedAt != null;
@@ -75,10 +87,47 @@ class PantryItemEntity extends Equatable {
   /// to eat.
   bool get eatsAsIs => isPrepared || readyToEat;
 
-  /// Whole days until [expiresOn], counted from [today]'s date. Negative
-  /// once past; null when no date was entered.
+  bool get isOpened => openedOn != null;
+
+  /// The last day it is still good because it was opened, null when it is
+  /// closed or how long it keeps is not known.
+  DateTime? get openedUntil {
+    final opened = openedOn;
+    final days = daysAfterOpening;
+    if (opened == null || days == null) return null;
+    return DateTime(opened.year, opened.month, opened.day + days);
+  }
+
+  /// The last day it is good: its use-by date, or sooner once opened.
+  DateTime? get goodUntil {
+    final printed = expiresOn;
+    final opened = openedUntil;
+    if (printed == null || opened == null) return printed ?? opened;
+    return opened.isBefore(printed) ? opened : printed;
+  }
+
+  /// How much is left, from 0 (empty) to 1 (full). Null when not known.
+  double? get fullness {
+    final full = fullQuantity;
+    if (full == null || full <= 0) return null;
+    return (quantity / full).clamp(0.0, 1.0);
+  }
+
+  /// What one packet holds, for a scanned food that says so. Only Open Food
+  /// Facts gives a real pack size; elsewhere it is a placeholder (100 g).
+  double? get packQuantity {
+    final meal = snapshotMeal;
+    if (!unit.isMass || isPrepared || meal?.source != MealSourceEntity.off) {
+      return null;
+    }
+    final pack = double.tryParse(meal?.mealQuantity ?? '');
+    return pack != null && pack > 0 ? pack : null;
+  }
+
+  /// Whole days until [goodUntil], counted from [today]'s date. Negative
+  /// once past; null when no date is known.
   int? daysUntilExpiry(DateTime today) {
-    final expiry = expiresOn;
+    final expiry = goodUntil;
     if (expiry == null) return null;
     // UTC dates: local midnights are 23 or 25 hours apart around a daylight
     // saving change, which would make inDays one short.
@@ -113,6 +162,9 @@ class PantryItemEntity extends Equatable {
     deletedAt: dbo.deletedAt,
     householdId: dbo.householdId,
     readyToEat: dbo.readyToEat ?? false,
+    openedOn: dbo.openedOn,
+    daysAfterOpening: dbo.daysAfterOpening,
+    fullQuantity: dbo.fullQuantity,
   );
 
   PantryItemDBO toDBO() => PantryItemDBO(
@@ -133,9 +185,14 @@ class PantryItemEntity extends Equatable {
     deletedAt: deletedAt,
     householdId: householdId,
     readyToEat: readyToEat,
+    openedOn: openedOn,
+    daysAfterOpening: daysAfterOpening,
+    fullQuantity: fullQuantity,
   );
 
+  /// [id] is only for splitting a row in two.
   PantryItemEntity copyWith({
+    String? id,
     PantryItemKind? kind,
     String? name,
     double? quantity,
@@ -148,9 +205,15 @@ class PantryItemEntity extends Equatable {
     String? recipeId,
     DateTime? updatedAt,
     DateTime? deletedAt,
+    bool clearDeletedAt = false,
     bool? readyToEat,
+    DateTime? openedOn,
+    bool clearOpenedOn = false,
+    int? daysAfterOpening,
+    bool clearDaysAfterOpening = false,
+    double? fullQuantity,
   }) => PantryItemEntity(
-    id: id,
+    id: id ?? this.id,
     kind: kind ?? this.kind,
     name: name ?? this.name,
     snapshotMeal: snapshotMeal,
@@ -164,9 +227,14 @@ class PantryItemEntity extends Equatable {
     recipeId: recipeId ?? this.recipeId,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
-    deletedAt: deletedAt ?? this.deletedAt,
+    deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
     householdId: householdId,
     readyToEat: readyToEat ?? this.readyToEat,
+    openedOn: clearOpenedOn ? null : (openedOn ?? this.openedOn),
+    daysAfterOpening: clearDaysAfterOpening
+        ? null
+        : (daysAfterOpening ?? this.daysAfterOpening),
+    fullQuantity: fullQuantity ?? this.fullQuantity,
   );
 
   @override
@@ -186,5 +254,8 @@ class PantryItemEntity extends Equatable {
     deletedAt,
     householdId,
     readyToEat,
+    openedOn,
+    daysAfterOpening,
+    fullQuantity,
   ];
 }

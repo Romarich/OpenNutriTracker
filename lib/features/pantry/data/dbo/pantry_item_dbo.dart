@@ -80,6 +80,20 @@ class PantryItemDBO extends HiveObject {
   @HiveField(14)
   final bool? readyToEat;
 
+  /// The day the packet was opened, null while it is closed.
+  @HiveField(15)
+  final DateTime? openedOn;
+
+  /// How many days the food keeps once opened, as the packet says. Can be
+  /// set before opening; null when not known.
+  @HiveField(16)
+  final int? daysAfterOpening;
+
+  /// The quantity when it was full, in [unit], to tell how empty it is.
+  /// Null on rows saved before the field existed.
+  @HiveField(17)
+  final double? fullQuantity;
+
   PantryItemDBO({
     required this.id,
     required this.kind,
@@ -96,6 +110,9 @@ class PantryItemDBO extends HiveObject {
     required this.deletedAt,
     required this.householdId,
     this.readyToEat,
+    this.openedOn,
+    this.daysAfterOpening,
+    this.fullQuantity,
   });
 
   factory PantryItemDBO.fromJson(Map<String, dynamic> json) =>

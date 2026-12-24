@@ -105,8 +105,15 @@ void main() {
       ),
     );
 
+    await source.setRemaining(
+      source.getItems().single,
+      source.getItems().single.quantity / 2,
+    );
+
     await restore(target, await export(source));
 
+    expect(target.getMovements(), hasLength(1));
+    expect(target.getMovements(), source.getMovements());
     expect(target.getItems(), source.getItems());
     expect(target.getShoppingList(), source.getShoppingList());
     expect(target.getPlan(), source.getPlan());

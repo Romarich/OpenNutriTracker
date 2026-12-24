@@ -15,6 +15,10 @@ class PantryStrings {
   static PantryStrings of(BuildContext context) =>
       PantryStrings._(Localizations.localeOf(context).languageCode == 'fr');
 
+  /// For text shown outside the app's screens, such as notifications.
+  factory PantryStrings.forLanguage(String languageCode) =>
+      PantryStrings._(languageCode == 'fr');
+
   String _t(String fr, String en) => _fr ? fr : en;
 
   String get title => _t('Frigo et placards', 'Fridge and pantry');
@@ -220,4 +224,88 @@ class PantryStrings {
       _t('Effacer les articles cochés', 'Clear checked items');
   String stored(int n) =>
       _t('$n article(s) rangé(s) dans le stock', '$n item(s) moved to stock');
+
+  // --- Opened food ---------------------------------------------------------
+
+  String get markOpened => _t('Je l’ai ouvert', 'I opened it');
+  String get openTitle => _t('Aliment ouvert', 'Opened food');
+  String get openedOnLabel => _t('Ouvert le', 'Opened on');
+  String get notOpened => _t('Pas encore ouvert', 'Not opened yet');
+  String get daysAfterOpening =>
+      _t('Jours après ouverture', 'Days once opened');
+  String get daysAfterOpeningHint => _t(
+    'C’est écrit sur l’emballage. L’appli s’en souviendra la prochaine fois.',
+    'It is on the packet. The app remembers it for next time.',
+  );
+  String get openedQuantity => _t('Quantité ouverte', 'Opened quantity');
+  String get openedQuantityHint => _t(
+    'Le reste est rangé à part, comme non ouvert.',
+    'The rest is kept apart, as not opened.',
+  );
+  String openedOn(String date) => _t('ouvert le $date', 'opened $date');
+  String outOf(String left, String full) =>
+      _t('$left sur $full', '$left of $full');
+
+  String get eatSoonHeader =>
+      _t('Ouvert, bientôt plus bon', 'Opened, going off soon');
+
+  /// [days] left before an opened food is no longer good.
+  String openedWarning(String name, int days) => switch (days) {
+    < 0 => _t(
+      '$name : ouvert depuis trop longtemps, plus bon à consommer',
+      '$name: opened too long ago, no longer good to eat',
+    ),
+    0 => _t(
+      '$name : dernier jour pour le consommer',
+      '$name: last day to eat it',
+    ),
+    1 => _t('$name : à finir d’ici demain', '$name: finish it by tomorrow'),
+    _ => _t(
+      '$name : à finir d’ici $days jours',
+      '$name: finish it within $days days',
+    ),
+  };
+  String get reminderChannel => _t('Aliments ouverts', 'Opened food');
+  String get reminderChannelDescription => _t(
+    'Prévient la veille et le dernier jour où un aliment ouvert est encore bon',
+    'Warns the day before and on the last day an opened food is good',
+  );
+
+  // --- What is left --------------------------------------------------------
+
+  String get takeOut =>
+      _t('Retirer sans l’ajouter au journal', 'Take out without logging it');
+  String get takeOutHint => _t(
+    'Pour des invités, une perte… Ton journal ne change pas.',
+    'For guests, a spill… Your diary does not change.',
+  );
+  String get takenOut => _t('Retiré du stock', 'Taken out of stock');
+  String get fixRemaining =>
+      _t('Corriger ce qui reste', 'Correct what is left');
+  String get empty => _t('Vide', 'Empty');
+  String get full => _t('Plein', 'Full');
+  String takenLeft(String name, String left) => _t(
+    'Déduit du stock : $name (reste $left)',
+    'Taken off the stock: $name ($left left)',
+  );
+  String takenEmpty(String name) => _t(
+    'Déduit du stock : $name (il n’en reste plus)',
+    'Taken off the stock: $name (none left)',
+  );
+  String takenMore(int n) => _t('et $n autres', 'and $n more');
+
+  // --- History -------------------------------------------------------------
+
+  String get history => _t('Historique', 'History');
+  String get historyTitle => _t('Historique du stock', 'Stock history');
+  String get emptyHistory => _t(
+    'Rien n’a encore été retiré du stock.',
+    'Nothing has been taken out of stock yet.',
+  );
+  String get reasonDiary => _t('Ajouté au journal', 'Logged in the diary');
+  String get reasonOther => _t('Hors journal', 'Not logged');
+  String get reasonCooked => _t('Cuisiné', 'Cooked');
+  String get reasonCorrected => _t('Corrigé à la main', 'Corrected by hand');
+  String get undoMovement => _t('Remettre dans le stock', 'Put back in stock');
+  String get undone => _t('Stock remis comme avant', 'Stock put back');
 }

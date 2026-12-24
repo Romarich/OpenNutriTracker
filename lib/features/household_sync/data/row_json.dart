@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:opennutritracker/features/household_sync/domain/row_merge.dart';
 
-/// Moments, sent in UTC. Every other date in a row (`expiresOn`, `day`) is a
+/// Moments, sent in UTC. Every other date in a row (`expiresOn`, `openedOn`, `day`) is a
 /// calendar day: it travels without a time zone so that it stays the same
 /// day on a phone set to another one.
 const _instants = {'createdAt', 'updatedAt', 'deletedAt', 'cookedAt'};
-const _days = {'expiresOn', 'day'};
+const _days = {'expiresOn', 'openedOn', 'day'};
 
 /// A DBO's `toJson()` as plain JSON, in the form that travels.
 ///

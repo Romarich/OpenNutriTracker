@@ -6,12 +6,14 @@ import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/utils/id_generator.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/features/pantry/data/pantry_diary_link.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_view_prefs.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/planned_meal_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/recipe_match.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/shopping_list_item_entity.dart';
+import 'package:opennutritracker/features/pantry/domain/entity/stock_movement_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/storage_location_entity.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/match_recipes_usecase.dart';
 import 'package:opennutritracker/features/pantry/domain/usecase/plan_freshness.dart';
@@ -50,6 +52,9 @@ class PantryState extends Equatable {
   /// Where food is kept, in list order.
   final List<StorageLocationEntity> locations;
 
+  /// What was taken from the stock, latest first.
+  final List<StockMovementEntity> movements;
+
   /// Ids of the places folded in the stock list.
   final Set<String> collapsed;
 
@@ -63,6 +68,7 @@ class PantryState extends Equatable {
     this.planMatches = const {},
     this.planWarnings = const {},
     this.locations = const [],
+    this.movements = const [],
     this.collapsed = const {},
   });
 
@@ -80,6 +86,7 @@ class PantryState extends Equatable {
     planMatches,
     planWarnings,
     locations,
+    movements,
     collapsed,
   ];
 }
@@ -149,6 +156,7 @@ class PantryCubit extends Cubit<PantryState> {
       PantryState(
         loading: false,
         locations: locations,
+        movements: _repository.getMovements(),
         collapsed: _viewPrefs.collapsed,
         items: items,
         shopping: shopping,
@@ -207,6 +215,9 @@ class PantryCubit extends Cubit<PantryState> {
       expiresOn: null,
       createdAt: now,
       updatedAt: now,
+      daysAfterOpening: kind == PantryItemKind.prepared
+          ? null
+          : _repository.knownDaysAfterOpening(meal, name),
     );
   }
 
@@ -295,7 +306,35 @@ class PantryCubit extends Cubit<PantryState> {
     );
   }
 
-  Future<void> saveItem(PantryItemEntity item) => _repository.saveItem(item);
+  Future<void> saveItem(PantryItemEntity item) => _repository.editItem(item);
+
+  /// Marks [item], or [quantity] of it, as opened on [on].
+  Future<void> open(
+    PantryItemEntity item, {
+    required DateTime on,
+    int? daysAfterOpening,
+    double? quantity,
+  }) => _repository.openItem(
+    item,
+    on: on,
+    daysAfterOpening: daysAfterOpening,
+    quantity: quantity,
+  );
+
+  /// Takes [amount] of [item] (in its own unit) without logging it in any
+  /// diary: a guest ate it, it was spilled.
+  Future<void> takeWithoutLogging(PantryItemEntity item, double amount) =>
+      _repository.applyChange(
+        _plan.take(item, amount),
+        StockMovementReason.other,
+      );
+
+  /// Sets what is really left of [item]; 0 removes it from the stock.
+  Future<void> setRemaining(PantryItemEntity item, double quantity) =>
+      _repository.setRemaining(item, quantity);
+
+  Future<void> undoMovement(StockMovementEntity movement) =>
+      _repository.undoMovement(movement);
 
   Future<void> deleteItem(String id) => _repository.deleteItem(id);
 
@@ -480,7 +519,7 @@ class PantryCubit extends Cubit<PantryState> {
   }
 
   Future<void> _apply(StockChange change) =>
-      applyStockChange(_repository, change);
+      _repository.applyChange(change, StockMovementReason.cooked);
 
   // --- Shopping list -------------------------------------------------------
 
@@ -602,18 +641,13 @@ Future<void> eatFromPantry(
   final meal = item.snapshotMeal;
   final grams = PantryCubit.gramsFor(item, amount);
   if (meal == null || grams == null || grams <= 0) return;
-  await logIntake(meal, grams, type, day);
-  await applyStockChange(repository, plan.take(item, amount));
-}
-
-Future<void> applyStockChange(
-  PantryRepository repository,
-  StockChange change,
-) async {
-  if (change.updated.isNotEmpty) {
-    await repository.saveItems(change.updated);
-  }
-  for (final id in change.emptied) {
-    await repository.deleteItem(id);
-  }
+  // This very row is taken, so logging must not pick one on its own.
+  final logged = await PantryDiaryLink.withoutTaking(
+    () => logIntake(meal, grams, type, day),
+  );
+  await repository.applyChange(
+    plan.take(item, amount),
+    StockMovementReason.diary,
+    intakeId: logged.firstOrNull,
+  );
 }

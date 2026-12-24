@@ -206,8 +206,8 @@ class _PantryEatListState extends State<PantryEatList> {
       title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         item.isPrepared
-            ? '${s.preparedDish} · ${s.amount(item.quantity, item.unit)}'
-            : s.amount(item.quantity, item.unit),
+            ? '${s.preparedDish} · ${s.remaining(item)}'
+            : s.remaining(item),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

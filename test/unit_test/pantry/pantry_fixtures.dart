@@ -8,6 +8,7 @@ import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments
 import 'package:opennutritracker/features/pantry/data/dbo/pantry_item_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/planned_meal_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/shopping_list_item_dbo.dart';
+import 'package:opennutritracker/features/pantry/data/dbo/stock_movement_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/dbo/storage_location_dbo.dart';
 import 'package:opennutritracker/features/pantry/data/pantry_repository.dart';
 import 'package:opennutritracker/features/pantry/domain/entity/pantry_item_entity.dart';
@@ -77,12 +78,13 @@ PantryItemEntity stock(
   updatedAt: DateTime(2026, 1, 1),
 );
 
-/// The three pantry boxes, opened for one test.
+/// The pantry boxes, opened for one test.
 class TestPantryBoxes {
   final Box<PantryItemDBO> items;
   final Box<ShoppingListItemDBO> shopping;
   final Box<PlannedMealDBO> plan;
   final Box<StorageLocationDBO> locations;
+  final Box<StockMovementDBO> movements;
   final bool _inMemory;
 
   TestPantryBoxes._(
@@ -90,6 +92,7 @@ class TestPantryBoxes {
     this.shopping,
     this.plan,
     this.locations,
+    this.movements,
     this._inMemory,
   );
 
@@ -110,15 +113,25 @@ class TestPantryBoxes {
         'pantry_locations_$suffix',
         bytes: bytes,
       ),
+      await Hive.openBox<StockMovementDBO>(
+        'pantry_movements_$suffix',
+        bytes: bytes,
+      ),
       inMemory,
     );
   }
 
   PantryRepository repository({DateTime Function()? now}) =>
-      PantryRepository(items, shopping, plan, locations, now: now);
+      PantryRepository(items, shopping, plan, locations, movements, now: now);
 
   Future<void> dispose() async {
-    for (final box in <Box<dynamic>>[items, shopping, plan, locations]) {
+    for (final box in <Box<dynamic>>[
+      items,
+      shopping,
+      plan,
+      locations,
+      movements,
+    ]) {
       if (_inMemory) {
         await box.close();
       } else {

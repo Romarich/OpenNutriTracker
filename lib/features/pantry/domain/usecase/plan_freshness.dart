@@ -4,7 +4,7 @@ import 'package:opennutritracker/features/pantry/domain/usecase/food_name_matche
 
 /// Which stocked food will be past its date by the day a meal is planned.
 ///
-/// A row whose use-by date falls before the planned day can't be counted on
+/// A row whose last good day (its use-by date, or sooner once opened) falls before the planned day can't be counted on
 /// for that meal: it is left out of the meal's stock (so the ingredient goes
 /// to the shopping list) and shown as a warning. A row due on the day itself
 /// still counts.
@@ -16,7 +16,7 @@ class PlanFreshness {
   static DateTime _date(DateTime d) => DateTime(d.year, d.month, d.day);
 
   bool expiredBy(PantryItemEntity row, DateTime day) {
-    final expiry = row.expiresOn;
+    final expiry = row.goodUntil;
     return expiry != null && _date(expiry).isBefore(_date(day));
   }
 
@@ -50,7 +50,7 @@ class PlanFreshness {
                   ),
             )
             .toList()
-          ..sort((a, b) => a.expiresOn!.compareTo(b.expiresOn!));
+          ..sort((a, b) => a.goodUntil!.compareTo(b.goodUntil!));
     return rows;
   }
 }
